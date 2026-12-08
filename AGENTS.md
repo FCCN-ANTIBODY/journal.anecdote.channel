@@ -96,6 +96,9 @@ deepen reliance on them.
 `bin/build.sh` / `bin/serve.sh` / `bin/sync.sh` (engine-asset sync into a site root),
 `bin/stats.sh` + `bin/stat-*` (per-piece git-history `_data` generation), `_plugins/antibody.rb`
 (internal-url data keys, soft link-downgrade), `_plugins/piece-citation.rb` (`{% raw_include %}`),
+`bin/pile-graduate.mjs` / `pile-publish.mjs` / `pile-splash.mjs` + `bin/pile-core.mjs` (a journal's text
+sealed in its own data pile, disclosed by `core.json`, rebuilt and proven at build time; the crypto is data-pile's,
+mounted at `.pile-engine/`; see `docs/pile.md`),
 `bin/build-intermediates` (the portable form of what a journal has cut — arrangement and
 recorded pins, never prose), and the composite actions `build` (with `try_latest` +
 last-known-good fallback), `build-intermediates`, `advance-engine`, `advance-submodules`,
