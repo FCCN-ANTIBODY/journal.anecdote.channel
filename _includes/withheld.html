@@ -1,0 +1,8 @@
+{%- comment -%}
+  A withheld run in a piece whose text is sealed in its journal's data pile. A published index.md carries
+  {% include withheld.html chunks=2 bytes=256 %} where chunks were kept sealed at publication. It renders the
+  run's OUTLINE (how many chunks, how many sealed bytes) and nothing of its content. The numbers are the
+  ciphertext that exists in the pile, so anyone can check them against it; the true length sits padded
+  inside the sealed bytes and is not on this page. Unused until a writer first withholds something.
+{%- endcomment -%}
+<span class="withheld" data-chunks="{{ include.chunks }}" data-bytes="{{ include.bytes }}" title="Withheld at publication. It exists in this journal's pile, sealed: {{ include.chunks }} chunks, {{ include.bytes }} bytes.">&#9646;&#9646;&#9646; withheld &middot; {{ include.chunks }} chunks &middot; {{ include.bytes }} sealed bytes &#9646;&#9646;&#9646;</span>

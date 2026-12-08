@@ -50,6 +50,13 @@ exclude:
   - AGENTS.md
   - .github
   - bin
+  # A cite- journal may carry its own data pile, folded into its main under pile/ (sealed chunks, wrapped
+  # keys, a signed manifest; see the journal's pile.yml). The pile is the journal's proof, not the site's
+  # content: thousands of opaque files a reader never needs, and readable from the journal's repository by
+  # anyone who wants to check. The piece pages are built from index.md as always. Real Jekyll matches this
+  # with File.fnmatch (so * also crosses /); a site that sets its own `exclude:` replaces this list and has
+  # to carry the line itself.
+  - journal/*/pile
 
 plugins:
   - jekyll-link-attributes
