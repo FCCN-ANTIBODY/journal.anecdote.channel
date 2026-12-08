@@ -115,3 +115,16 @@ A carried piece keeps its tags. `{% include cite.html %}`, `figure.html` and the
 `_includes/` are how a piece written for this engine cites, shows and links; stripping or
 refusing them would hand upward a letter that is not the one that ran. It used to be refused
 at this step, and the first real citation to arrive with a citation block in it was refused.
+## Working notes
+
+Studies, findings and scratch code for this project go in the private notes repo,
+[DiscoveryWritten/notes](https://github.com/DiscoveryWritten/notes), on its `journal.anecdote.channel` branch. They do not go in
+this repo, on notes' `main`, or on any other branch there. Follow `CONVENTIONS.md` at the root of that branch.
+In short:
+
+- Notes about this repo go in `journal.anecdote.channel/` there: `journal.anecdote.channel/study/` for writing, `journal.anecdote.channel/lab/` for scratch code.
+- Notes about another repo go in a root folder named after that repo, on the same `journal.anecdote.channel` branch.
+- If you have to push a `claude/...` branch, open its pull request with base `journal.anecdote.channel`, never `main` and never
+  another `claude/...` branch.
+- If you cannot reach DiscoveryWritten/notes, say so and keep the notes in your reply. Do not start another
+  notes branch.
