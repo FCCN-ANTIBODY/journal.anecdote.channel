@@ -52,25 +52,30 @@ export function filesOf(repo, commit) {
   return { files, gitlinks };
 }
 
-// Build the site for `files` (path -> bytes|string, repo-relative). Returns { site, gaps, ms }.
-export async function build(files, { mount = "journal/writer", siteConfig = {} } = {}) {
+// Build the whole site for `files` (path -> bytes|string, relative to the journal's repository), the way the
+// site's own build lays it out: the site's layer (its own pages, includes and data, from sources.json), then
+// this engine's files over it (bin/sync.sh copies them in last), then the journal at its mount.
+// Returns { site, gaps, ms }.
+const globRe = (g) => new RegExp("^" + String(g).replace(/\/$/, "").replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".") + "(/|$)");
+export async function build(files, { mount = "journal/writer", siteConfig = {}, layer = {} } = {}) {
   const eng = await loadEngine();
   const config = { ...parseYaml(eng.config), ...siteConfig };
-  const tree = { ...eng.files, "_config.yml": "\0layered" };
+  const excluded = (Array.isArray(config.exclude) ? config.exclude : []).map(globRe);
+  const tree = { ...layer, ...eng.files, "_config.yml": "\0layered" };
   const authors = new Set();
   const binary = {};
   for (const [path, content] of files) {
     const at = `${mount}/${path}`;
+    if (excluded.some((r) => r.test(at))) continue;
     if (typeof content === "string" || TEXT.test(path)) {
       const text = typeof content === "string" ? content : dec.decode(content);
       tree[at] = text;
       const a = /^author:\s*"?([^"\n]+)"?\s*$/m.exec(text); if (a) authors.add(a[1].trim());
     } else binary[at] = content;
   }
-  // site-owned partials the engine expects a node to supply
-  // the site's own partials are the site's (bin/sync.sh never writes them); the preview leaves them blank
-  for (const a of authors) tree[`_includes/contact/${a.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}.md`] = "";
-  tree["_includes/constitution/readme.md"] = tree["_includes/constitution/license.md"] = "";
+  // the site's own partials come with its layer; a site that has none gets them blank rather than a gap
+  for (const a of authors) tree[`_includes/contact/${a.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}.md`] ??= "";
+  for (const k of ["_includes/constitution/readme.md", "_includes/constitution/license.md"]) tree[k] ??= "";
   const gaps = [];
   const t0 = performance.now();
   const site = buildSite(tree, { parseYaml: (t) => (t === "\0layered" ? config : parseYaml(t)), filters, lenient: true, gaps, renderMarkdown, time: new Date().toISOString() });

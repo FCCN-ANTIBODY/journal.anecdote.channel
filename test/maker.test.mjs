@@ -26,6 +26,7 @@ const pins = readFileSync(join(root, "maker/vendor/PINS"), "utf8");
 ok("maker/vendor/PINS names a commit for each source", /^jekyll-enough [0-9a-f]{40}$/m.test(pins) && /^anecdote\.channel [0-9a-f]{40}$/m.test(pins));
 
 console.log("maker-sources, the clone and the bundle");
+let layerSeen = {};
 const tmp = mkdtempSync(join(tmpdir(), "maker-"));
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (u, init) => {
@@ -43,7 +44,11 @@ try {
   git(own, "commit", "-qam", "two");
   const site = join(tmp, "site");
   mkdirSync(join(site, "journal/house/Notice"), { recursive: true });
-  writeFileSync(join(site, "_config.yml"), "title: Test\n");
+  writeFileSync(join(site, "_config.yml"), "title: Test\nexclude:\n  - README.md\n  - bin\n");
+  writeFileSync(join(site, "about.md"), "---\ntitle: About\npermalink: /about/\n---\n\nThe site's own page.\n");
+  writeFileSync(join(site, "README.md"), "# repo meta\n");
+  mkdirSync(join(site, "_includes/contact"), { recursive: true });
+  writeFileSync(join(site, "_includes/contact/writer.md"), "Write to the writer.\n");
   writeFileSync(join(site, "journal/house/Notice/index.md"), "---\ntitle: Notice\n---\n\nPosted.\n");
   git(site, "init", "-q", "-b", "main");
   git(site, "remote", "add", "origin", "https://github.com/example/site.git");
@@ -59,6 +64,9 @@ try {
   ok("a mounted journal is cloned from a pack beside sources.json", w && w.pack === "writer.pack" && w.commits === 2 && !w.files && w.repo === "example/cite-writer");
   ok("a plain journal carries its text instead", h && h.repo === "example/site" && h.prefix === "journal/house/" && "Notice/index.md" in h.files && !h.pack);
   ok("records the commit the site was built from", w && w.head === head);
+  ok("carries the site's own layer, minus excludes, journals and config", src.layer && "about.md" in src.layer && "_includes/contact/writer.md" in src.layer
+    && !("README.md" in src.layer) && !("_config.yml" in src.layer) && !Object.keys(src.layer).some((k) => k.startsWith("journal/")));
+  layerSeen = src.layer;
 
   const { repo: newRepo } = await import(pathToFileURL(join(root, "maker/vendor/git-enough/repo.mjs")).href);
   const { parseCommit, walkTree } = await import(pathToFileURL(join(root, "maker/vendor/git-enough/read.mjs")).href);
@@ -96,6 +104,9 @@ const { site } = await build(new Map([
   ["Momentary/index.md", "---\ntitle: Momentary\nauthor: Writer\n---\n\n**Big first.** Then the rest, with a [link](https://example.org).\n"],
 ]), { mount: "journal/writer", siteConfig: { title: "Test" } });
 const html = site["_site/journal/writer/Momentary/index.html"];
+const whole = (await build(new Map([["Momentary/index.md", "---\ntitle: Momentary\nauthor: Writer\n---\n\nHi.\n"]]), { mount: "journal/writer", siteConfig: { title: "Test" }, layer: layerSeen })).site;
+ok("with the site's layer, the preview is the whole site", (whole["_site/about/index.html"] || "").includes("own page.")
+  && (whole["_site/journal/writer/Momentary/index.html"] || "").includes("Write to the writer."));
 ok("renders the piece at its own URL", !!html);
 ok("renders it with this engine's layout", !!html && /<html/i.test(html) && html.includes("<strong>Big first.</strong>"));
 

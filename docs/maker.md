@@ -20,7 +20,9 @@ build.
 2. **Write.** The editor shows the Markdown as it is typed and styles it with the site's own CSS. Front matter
    is a short form above the piece. Saving makes a commit on the device: the previous tree with the changed
    files laid over it.
-3. **Preview.** jekyll-enough builds the journal with this engine's layouts (`engine.json`) and stages the
+3. **Preview.** jekyll-enough builds the whole site the way the site's own build lays it out: the site's own
+   layer (its pages, `_includes/`, `_data/`, carried in `sources.json` as `layer`), this engine's files over
+   it (`engine.json`, as `bin/sync.sh` copies them in last), and the journal at its mount. It stages the
    result in Cache Storage. The service worker answers the preview frame from that stage at the journal's real
    URLs. A build takes well under a second, and the live site is never touched.
 4. **Carry it off, when you choose.** The Origin tab makes a git bundle of the commits made on the device, with

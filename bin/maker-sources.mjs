@@ -5,7 +5,13 @@
 //
 // For every author mounted under the journal dir (`journal:` in _config.yml, default journal/):
 //
-//   { journal, journals: [{ name, path, repo, branch, prefix, head, pack?, files?, gitlinks }] }
+//   { journal, site: repo, layer: { path: text }, journals: [{ name, path, repo, branch, prefix, head, pack?, files?, gitlinks }] }
+//
+// `layer` is the site's own pages, includes and data as committed (its root page, its journal index, its
+// _includes/contact/…): what the site's Jekyll builds besides the engine and the journals, so the maker's
+// preview is the whole site and not only the journal. It leaves out what `exclude:` leaves out, the journal
+// dir (each journal is carried on its own), submodules, dotted paths and _config.yml (site.json carries the
+// config, already rendered).
 //
 // A mount that is a submodule is its own repository, and the maker CLONES it: `pack` names a packfile next to
 // sources.json holding the repository's whole history (every commit and tree, and every text blob), so the
@@ -105,6 +111,26 @@ for (const name of existsSync(root) ? readdirSync(root).sort() : []) {
   }
   journals.push(entry);
 }
+// The site's own layer, from the commit the site was built from.
+function excludes() {
+  for (const f of [join(site, "_config.yml")]) {
+    let text = ""; try { text = readFileSync(f, "utf8"); } catch { continue; }
+    const m = /^exclude:\s*\n((?:[ \t]*(?:-.*|#.*)?\n)+)/m.exec(text + "\n");
+    if (m) return m[1].split("\n").map((l) => (/^\s*-\s*"?([^"#]+?)"?\s*(#.*)?$/.exec(l) || [])[1]).filter(Boolean);
+  }
+  return [];
+}
+const glob = (g) => new RegExp("^" + g.replace(/\/$/, "").replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".") + "(/|$)");
+const skipSite = [...excludes(), journalDir, "_config.yml", "_site"].map(glob);
+const layer = {};
+for (const line of (git(site, "ls-tree", "-r", "-l", "HEAD") || "").split("\n")) {
+  const m = /^(\d+) (\w+) [0-9a-f]+\s+(\S+)\t(.+)$/.exec(line); if (!m) continue;
+  const [, mode, type, size, p] = m;
+  if (type !== "blob" || mode === "120000" || p.split("/").some((s) => s.startsWith(".")) || skipSite.some((r) => r.test(p))) continue;
+  if (!TEXT.test(p) || Number(size) > MAX) continue;
+  try { layer[p] = readFileSync(join(site, p), "utf8"); } catch {}
+}
+
 mkdirSync(dirname(out), { recursive: true });
-writeFileSync(out, JSON.stringify({ journal: journalDir, site: siteRepo, journals }));
-console.log(`maker-sources: ${journals.map((j) => `${j.path} (${j.pack ? `cloned: ${j.commits} commits, ${j.objects} objects` : `${Object.keys(j.files).length} files`}, ${j.gitlinks.length} ejected)`).join(", ") || "no journals"} -> ${out}`);
+writeFileSync(out, JSON.stringify({ journal: journalDir, site: siteRepo, layer, journals }));
+console.log(`maker-sources: the site's own layer (${Object.keys(layer).length} files); ${journals.map((j) => `${j.path} (${j.pack ? `cloned: ${j.commits} commits, ${j.objects} objects` : `${Object.keys(j.files).length} files`}, ${j.gitlinks.length} ejected)`).join(", ") || "no journals"} -> ${out}`);
