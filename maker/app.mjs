@@ -34,6 +34,10 @@ const siteConfig = (await getJSON("./site.json")) || {};
 const store = await openStore("journal");
 const repo = store.repo;
 let settings = (await store.meta.get("settings")) || null;
+// The site's own pages, includes and data, so the preview is the whole site. Kept from the clone, and
+// refreshed from the site whenever it answers: it is the site's layer, not the writer's.
+let siteLayer = (await store.meta.get("layer")) || {};
+getJSON("./sources.json").then((src) => { if (src && src.layer) { siteLayer = src.layer; store.meta.set("layer", siteLayer); } });
 let committed = new Map(), gitlinks = [], working = new Map();
 let current = null, yaml = "", previewAt = null;
 
@@ -222,7 +226,7 @@ addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLow
 let lastBuild = null;
 async function rebuild(oid) {
   const { files } = filesOf(repo, oid);
-  const res = await build(files, { mount: settings.path, siteConfig });
+  const res = await build(files, { mount: settings.path, siteConfig, layer: siteLayer });
   await stage(res.site, oid);
   previewAt = oid; lastBuild = res;
   await store.meta.set("staged", oid);
@@ -265,7 +269,8 @@ function authorOf(files) {
 async function begin(s) { settings = s; await store.meta.set("settings", s); $("journal-name").textContent = s.title; }
 // The one time anything comes in. A journal with its own repository is CLONED, its whole history; a journal
 // kept inside the site's repository starts here as a fresh root commit of its text.
-async function take(j, onStep = () => {}) {
+async function take(j, onStep = () => {}, layer = {}) {
+  siteLayer = layer; await store.meta.set("layer", layer);
   if (j.pack) {
     onStep("cloning…");
     const n = await cloneInto(repo, new URL(j.pack, new URL("./sources.json", import.meta.url)).href, j.head);
@@ -297,7 +302,7 @@ async function startList() {
       try {
         persist();
         await begin({ name: j.name, path: j.path, repo: j.repo, branch: j.branch, prefix: j.prefix, author: "A Writer", title: siteConfig.title || j.name });
-        await take(j, (t) => (b.textContent = t));
+        await take(j, (t) => (b.textContent = t), src.layer || {});
         settings.author = authorOf(Object.fromEntries([...committed].filter(([, v]) => typeof v === "string"))) || settings.author;
         await store.meta.set("settings", settings);
         b.textContent = "building the preview…";
