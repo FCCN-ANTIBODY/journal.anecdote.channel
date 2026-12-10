@@ -7,6 +7,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex">
+<link rel="manifest" href="/maker/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="/img/favicon.300.png">
 <title>journal maker</title>
 <link rel="stylesheet" href="/css/engine.css">
 <link rel="stylesheet" href="/css/journal.css">
@@ -25,7 +28,8 @@
   <section class="mk-view" id="v-start" hidden>
     <div class="mk-card">
       <div class="mk-h">Write this journal on this device</div>
-      <p>The journal comes onto this device as it was when the site was last built. Everything you write stays here, in a git repository in this browser: saving is a commit, and the preview is the journal built from that commit. Nothing leaves until you send it.</p>
+      <p>The journal's repository is cloned onto this device once, with its history, from the site as it was last built. From then on it lives in this browser and this device is its origin: saving is a commit, the preview is the journal built from that commit, and no account or connection is needed. Nothing leaves unless you carry it.</p>
+      <p class="mk-muted">On a phone, add this page to your home screen first and open it from there, so the browser keeps what you write.</p>
       <div id="start-journals"></div>
       <p id="start-none" class="mk-muted" hidden>This site has no journal to start from yet.</p>
     </div>
@@ -57,20 +61,15 @@
     <ul class="mk-list" id="history"></ul>
   </section>
 
-  <section class="mk-view" id="v-send" hidden>
+  <section class="mk-view" id="v-keep" hidden>
     <div class="mk-card">
-      <div class="mk-h">Send to <span id="send-repo"></span></div>
-      <p class="mk-muted" id="send-base"></p>
-      <ul class="mk-list mk-changes" id="send-changes"></ul>
-      <label>What changed <input id="send-message" autocomplete="off"></label>
-      <label>GitHub token <input id="send-token" type="password" autocomplete="off" placeholder="github_pat_…"></label>
-      <label class="mk-inline"><input id="send-remember" type="checkbox"> keep it on this device</label>
-      <p class="mk-muted">A <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fine-grained token</a> with <b>Contents: read and write</b> on that one repository. It goes to api.github.com and nowhere else.</p>
-      <button class="mk-primary" id="send">Send</button>
-      <p id="send-result"></p>
-      <hr>
-      <button id="refresh">Take the site's newer copy</button>
-      <p class="mk-muted" id="refresh-result"></p>
+      <div class="mk-h">This device is the journal's origin</div>
+      <p id="keep-where"></p>
+      <p id="keep-made"></p>
+      <p class="mk-muted" id="keep-storage"></p>
+      <button class="mk-primary" id="keep-bundle">Save a bundle of what was made here</button>
+      <p id="keep-result"></p>
+      <p class="mk-muted">A bundle is one file holding the commits made on this device, on top of the commit it was cloned at. It needs no account to make, and any git can take it in. Nothing leaves this device unless you carry it.</p>
     </div>
   </section>
 </main>
@@ -80,7 +79,7 @@
   <button data-view="write">Write</button>
   <button data-view="preview">Preview</button>
   <button data-view="history">History</button>
-  <button data-view="send">Send</button>
+  <button data-view="keep">Origin</button>
 </nav>
 <script type="module" src="/maker/app.mjs"></script>
 </body>

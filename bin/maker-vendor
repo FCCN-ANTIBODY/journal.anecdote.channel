@@ -13,7 +13,7 @@ je="${1:?jekyll-enough checkout}"; apex="${2:?anecdote.channel checkout}"
 v="$eng/maker/vendor"
 rm -rf "$v"; mkdir -p "$v/jekyll-enough" "$v/git-enough" "$v/press"
 cp "$je"/{build,liquid,markdown,yaml}.mjs "$v/jekyll-enough/"
-cp "$apex"/git-enough/{objects,repo,read}.mjs "$v/git-enough/"
+cp "$apex"/git-enough/{objects,repo,read,pack,unpack,inflate}.mjs "$v/git-enough/"
 cp "$apex"/press/markdown-more.mjs "$v/press/"
 printf 'jekyll-enough %s\nanecdote.channel %s\n' \
   "$(git -C "$je" rev-parse HEAD)" "$(git -C "$apex" rev-parse HEAD)" > "$v/PINS"

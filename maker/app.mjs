@@ -1,14 +1,16 @@
-// app.mjs — the maker: pieces, the writing surface, save-as-commit, the staged preview, history, send.
+// app.mjs — the maker: pieces, the writing surface, save-as-commit, the staged preview, history, and the
+// origin this device has become.
 //
-// It starts from the site itself: sources.json (written by bin/maker-sources.mjs when the site was built) says
-// which journals the site mounts, what their repositories held at that build, and where those repositories
-// are; site.json is the site's own settings. Nothing about a particular site is written in this file.
+// It starts from the site itself, once: sources.json (written by bin/maker-sources.mjs when the site was built)
+// says which journals the site mounts and where each one's clone is; site.json is the site's own settings.
+// After that the journal's repository lives in this browser and nothing is pulled into it again. There is no
+// account and no token anywhere in the maker. Nothing about a particular site is written in this file.
 import { openStore } from "./store.mjs";
 import { createEditor } from "./editor.mjs";
 import { split, join, read, setKey, formValues, FIELDS, starter, slugOf } from "./frontmatter.mjs";
 import { build, stage, filesOf } from "./site.mjs";
-import { parseCommit } from "./vendor/git-enough/read.mjs";
-import { publish, Conflict } from "./publish.mjs";
+import { parseCommit, walkTree } from "./vendor/git-enough/read.mjs";
+import { cloneInto, bundleSince, commitsSince } from "./clone.mjs";
 
 const $ = (id) => document.getElementById(id);
 const enc = new TextEncoder(), dec = new TextDecoder();
@@ -78,7 +80,7 @@ function show(view) {
   if (view === "pieces") listPieces();
   if (view === "history") listHistory();
   if (view === "preview") refreshPreview();
-  if (view === "send") listSend();
+  if (view === "keep") listKeep();
   if (view === "write" && !current) return show("pieces");
   scrollTo(0, 0);
 }
@@ -176,12 +178,21 @@ $("piece-title").addEventListener("keydown", (e) => { if (e.key === "Enter") { e
 function ident() {
   const t = Math.floor(Date.now() / 1000), o = -new Date().getTimezoneOffset();
   const tz = (o >= 0 ? "+" : "-") + String(Math.floor(Math.abs(o) / 60)).padStart(2, "0") + String(Math.abs(o) % 60).padStart(2, "0");
-  return `${settings.author} <> ${t} ${tz}`;
+  return { name: settings.author, email: "", epoch: t, tz };   // git-enough's ident; no address is ever invented
 }
+// A commit is the previous tree with the writer's changes laid over it. Entries the maker does not edit
+// (binaries the clone left out, ejected pieces' gitlinks, file modes) pass through untouched.
 async function commit(message) {
-  const index = [];
-  for (const [path, v] of working) index.push({ path, oid: await repo.addBlob(typeof v === "string" ? enc.encode(v) : v), mode: "100644" });
-  for (const g of gitlinks) index.push({ path: g.path, oid: g.oid, mode: "160000" });
+  const parentOid = repo.resolveHead();
+  const entries = new Map();
+  if (parentOid) for (const e of walkTree(repo.objects, parseCommit(repo.objects.get(parentOid).content).tree)) entries.set(e.path, { path: e.path, oid: e.oid, mode: e.mode });
+  for (const g of gitlinks) entries.set(g.path, { path: g.path, oid: g.oid, mode: "160000" });
+  for (const p of committed.keys()) if (!working.has(p)) entries.delete(p);
+  for (const [path, v] of working) {
+    if (parentOid && committed.has(path) && same(committed.get(path), v)) continue;
+    entries.set(path, { path, oid: await repo.addBlob(typeof v === "string" ? enc.encode(v) : v), mode: (entries.get(path) || {}).mode || "100644" });
+  }
+  const index = [...entries.values()];
   const tree = await repo.writeTree(index);
   const parent = repo.resolveHead();
   const me = ident();
@@ -231,7 +242,7 @@ function refreshPreview(reload = false) {
 function listHistory() {
   const ul = $("history"); ul.innerHTML = "";
   let oid = repo.resolveHead(), n = 0;
-  while (oid && n++ < 200) {
+  while (oid && repo.objects.has(oid) && n++ < 200) {
     const c = parseCommit(repo.objects.get(oid).content);
     const li = document.createElement("li");
     const when = new Date(Number((/ (\d+) [+-]\d{4}$/.exec(c.author) || [])[1]) * 1000);
@@ -252,12 +263,22 @@ function authorOf(files) {
   return mostCommon(Object.entries(files).filter(([p]) => /\/index\.md$/.test(p)).map(([, v]) => read(split(v).yaml).author).filter((a) => typeof a === "string"));
 }
 async function begin(s) { settings = s; await store.meta.set("settings", s); $("journal-name").textContent = s.title; }
-async function take(j, message) {
+// The one time anything comes in. A journal with its own repository is CLONED, its whole history; a journal
+// kept inside the site's repository starts here as a fresh root commit of its text.
+async function take(j, onStep = () => {}) {
+  if (j.pack) {
+    onStep("cloning…");
+    const n = await cloneInto(repo, new URL(j.pack, new URL("./sources.json", import.meta.url)).href, j.head);
+    onStep(`keeping ${n} objects…`);
+    await store.flush();
+    await store.meta.set("origin", { cloned: j.head, from: j.repo, at: Date.now() });
+    loadHead();
+    return j.head;
+  }
   working = new Map(Object.entries(j.files));
   gitlinks = j.gitlinks.map(({ path, oid }) => ({ path, oid }));
-  const oid = await commit(message);
-  const up = (await store.meta.get("upstream")) || { known: [] };
-  await store.meta.set("upstream", { base: j.head, commit: oid, known: [...new Set([...(up.known || []), j.head])].slice(-50) });
+  const oid = await commit(`${j.path}, as the site was built from ${j.head.slice(0, 7)}`);
+  await store.meta.set("origin", { cloned: null, from: j.repo, at: Date.now() });
   return oid;
 }
 async function startList() {
@@ -269,84 +290,64 @@ async function startList() {
     const b = document.createElement("button"); b.className = "mk-primary";
     b.textContent = `Open ${j.name}`;
     const note = document.createElement("p"); note.className = "mk-muted";
-    note.textContent = `${Object.keys(j.files).filter((p) => /\/index\.md$/.test(p)).length} pieces from ${j.repo || "this site"} at ${j.head.slice(0, 7)}` + (j.gitlinks.length ? `, ${j.gitlinks.length} in their own repositories` : "");
+    note.textContent = (j.pack ? `${j.repo} with all ${j.commits} commits of its history, at ${j.head.slice(0, 7)}` : `${Object.keys(j.files).filter((p) => /\/index\.md$/.test(p)).length} pieces from ${j.repo || "this site"} at ${j.head.slice(0, 7)}`)
+      + (j.gitlinks.length ? `, ${j.gitlinks.length} pieces in their own repositories` : "");
     b.onclick = async () => {
-      b.disabled = true; b.textContent = "opening…";
-      await begin({ name: j.name, path: j.path, repo: j.repo, branch: j.branch, prefix: j.prefix, author: authorOf(j.files) || "A Writer", title: siteConfig.title || j.name });
-      await take(j, `${j.repo || j.path} at ${j.head.slice(0, 7)}, as the site was built`);
-      await rebuild(repo.resolveHead());
-      status(); show("pieces");
+      b.disabled = true;
+      try {
+        persist();
+        await begin({ name: j.name, path: j.path, repo: j.repo, branch: j.branch, prefix: j.prefix, author: "A Writer", title: siteConfig.title || j.name });
+        await take(j, (t) => (b.textContent = t));
+        settings.author = authorOf(Object.fromEntries([...committed].filter(([, v]) => typeof v === "string"))) || settings.author;
+        await store.meta.set("settings", settings);
+        b.textContent = "building the preview…";
+        await rebuild(repo.resolveHead());
+        status(); show("pieces");
+      } catch (e) {
+        settings = null; await store.meta.del("settings");
+        b.disabled = false; b.textContent = `Open ${j.name}`; note.className = "bad"; note.textContent = "Could not open it: " + e.message;
+      }
     };
     box.append(b, note);
   }
 }
 
-// ---- send: saved changes to the journal's own repository ----------------------------------------------
-async function unsent() {
-  const up = await store.meta.get("upstream");
-  if (!up) return { up, changes: new Map() };
-  const was = filesOf(repo, up.commit).files, now = filesOf(repo, repo.resolveHead()).files;
-  const changes = new Map();
-  for (const [p, v] of now) if (!was.has(p) || !same(was.get(p), v)) changes.set(p, TEXT.test(p) ? dec.decode(v) : v);
-  for (const p of was.keys()) if (!now.has(p)) changes.set(p, null);
-  return { up, changes };
+// ---- the origin: what this device holds, and a bundle to carry it off ----------------------------------
+// Ask the browser to keep this site's storage through pressure: the journal's only copy may be here.
+async function persist() { try { return navigator.storage && navigator.storage.persist ? await navigator.storage.persist() : false; } catch { return false; } }
+async function listKeep() {
+  const origin = (await store.meta.get("origin")) || {};
+  const head = repo.resolveHead();
+  const made = head ? commitsSince(repo.objects, head, origin.cloned || null).length : 0;
+  let total = 0; for (const o of repo.objects.values()) if (o.type === "commit") total++;
+  $("keep-where").textContent = origin.cloned
+    ? `Cloned from ${origin.from} at ${origin.cloned.slice(0, 7)}${origin.at ? ", " + new Date(origin.at).toLocaleDateString() : ""}. This browser holds ${total} commits of its history and is its origin now.`
+    : `Started here from the site's copy${origin.at ? " on " + new Date(origin.at).toLocaleDateString() : ""}. This browser holds all ${total} commits of it.`;
+  $("keep-made").textContent = made ? `${made} commit${made === 1 ? "" : "s"} made on this device${changed().length ? ", and unsaved edits (save first to include them)" : ""}.` : "Nothing made on this device yet.";
+  $("keep-bundle").disabled = !made;
+  const kept = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted().catch(() => false) : false;
+  const est = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate().catch(() => null) : null;
+  $("keep-storage").textContent = (kept ? "This browser has agreed to keep it." : "This browser has not promised to keep it: add the maker to your home screen and open it from there.")
+    + (est && est.usage ? ` It takes ${(est.usage / 1048576).toFixed(1)} MB here.` : "");
 }
-async function listSend() {
-  $("send-repo").textContent = `${settings.repo || "?"} (${settings.branch})`;
-  const { up, changes } = await unsent();
-  $("send-base").textContent = up ? `This device took it at ${up.base.slice(0, 7)}.` + (changed().length ? " Unsaved edits are saved first." : "") : "";
-  const ul = $("send-changes"); ul.innerHTML = "";
-  for (const [p, v] of changes) {
-    const li = document.createElement("li");
-    li.innerHTML = `<span class="k"></span><span class="p"></span>`;
-    li.querySelector(".k").textContent = v === null ? "removed" : "changed";
-    li.querySelector(".p").textContent = p;
-    ul.appendChild(li);
-  }
-  if (!changes.size && !changed().length) ul.innerHTML = `<li class="mk-muted">Nothing to send: everything saved here is already there.</li>`;
-  if (!$("send-message").value) $("send-message").value = messageFor([...changes.keys()].concat(changed()).filter((p, i, a) => a.indexOf(p) === i)) || "";
-  const kept = await store.meta.get("token");
-  if (kept && !$("send-token").value) { $("send-token").value = kept; $("send-remember").checked = true; }
-}
-$("send").onclick = async () => {
-  const out = $("send-result"); out.className = ""; out.textContent = "";
-  const token = $("send-token").value.trim();
-  if (!token) { out.className = "bad"; out.textContent = "A token is needed to write to GitHub."; return; }
-  if (!settings.repo) { out.className = "bad"; out.textContent = "This journal has no repository to send to."; return; }
-  $("send").disabled = true;
+$("keep-bundle").onclick = async () => {
+  const out = $("keep-result"); out.className = "mk-muted"; out.textContent = "";
   try {
-    if (changed().length) await save();
-    const { up, changes } = await unsent();
-    if (!changes.size) { out.textContent = "Nothing to send."; return; }
-    out.textContent = `sending ${changes.size} file(s)…`;
-    const res = await publish({ repo: settings.repo, branch: settings.branch, prefix: settings.prefix, token, base: up.base, changes, message: $("send-message").value.trim() || messageFor([...changes.keys()]) });
-    await store.meta.set("upstream", { base: res.sha, commit: repo.resolveHead(), known: [...new Set([...(up.known || []), up.base, res.sha])].slice(-50) });
-    if ($("send-remember").checked) await store.meta.set("token", token); else await store.meta.del("token");
-    $("send-message").value = "";
+    const origin = (await store.meta.get("origin")) || {};
+    const b = await bundleSince(repo, { head: repo.resolveHead(), base: origin.cloned || null, ref: repo.head() });
+    if (!b) { out.textContent = "Nothing made here yet."; return; }
+    const name = `${settings.name}-${repo.resolveHead().slice(0, 7)}.bundle`;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([b.bytes], { type: "application/octet-stream" }));
+    a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     out.className = "ok";
-    out.innerHTML = `Sent as <a target="_blank" rel="noopener"></a>. The site shows it after its next build${siteConfig.repo_url ? ` (<a target="_blank" rel="noopener" href="${siteConfig.repo_url}/actions">run it now</a>)` : ""}.`;
-    out.querySelector("a").href = res.url; out.querySelector("a").textContent = res.sha.slice(0, 7);
-    listSend();
-  } catch (e) {
-    out.className = "bad";
-    out.textContent = e instanceof Conflict ? e.message + ". Nothing was sent; take the site's newer copy once it has rebuilt, then redo those edits." : "Not sent: " + e.message;
-  } finally { $("send").disabled = false; }
-};
-$("refresh").onclick = async () => {
-  const out = $("refresh-result"); out.className = "mk-muted";
-  const src = await getJSON("./sources.json");
-  const j = src && src.journals.find((x) => x.path === settings.path);
-  const up = await store.meta.get("upstream");
-  if (!j) { out.textContent = "The site did not answer (or no longer has this journal)."; return; }
-  if ((up.known || []).includes(j.head)) { out.textContent = `The site was built from ${j.head.slice(0, 7)}, which this device already has. Nothing newer yet.`; return; }
-  if (changed().length || (await unsent()).changes.size) { out.className = "bad"; out.textContent = "Send (or undo) what is here first: taking the site's copy would put it over your edits."; return; }
-  await take(j, `${j.repo || j.path} at ${j.head.slice(0, 7)}, as the site was built`);
-  await rebuild(repo.resolveHead());
-  out.className = "ok"; out.textContent = `Took ${j.head.slice(0, 7)}.`; status();
+    out.textContent = `${name}: ${b.commits} commit${b.commits === 1 ? "" : "s"}, ${b.objects} objects. Any git takes it with: git fetch ${name} ${repo.head().replace(/^refs\/heads\//, "")}`;
+  } catch (e) { out.className = "bad"; out.textContent = "No bundle: " + e.message; }
 };
 
 // ---- boot --------------------------------------------------------------------------------------------
-if (!settings) { show("start"); startList(); }
+if (!settings || !repo.resolveHead()) { show("start"); startList(); }
 else {
   $("journal-name").textContent = settings.title;
   status();

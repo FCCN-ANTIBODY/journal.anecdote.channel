@@ -1,8 +1,9 @@
 // The maker (maker/, docs/maker.md): what runs in a writer's browser, checked here without one.
 //
 // Covers the committed engine snapshot being current, the service worker parsing, bin/maker-sources.mjs on a
-// throwaway site with one journal of its own and one mounted from its own repository, the in-browser build of
-// a piece with this engine's real layouts, and the send path against a stand-in for GitHub's API.
+// throwaway site with one journal of its own and one mounted from its own repository, the clone made from its
+// pack, a commit on top and the bundle that carries it (checked by real git), and the in-browser build of a
+// piece with this engine's real layouts.
 // Run: node test/maker.test.mjs
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
@@ -24,14 +25,22 @@ ok("skel/maker-sw.js parses", parses);
 const pins = readFileSync(join(root, "maker/vendor/PINS"), "utf8");
 ok("maker/vendor/PINS names a commit for each source", /^jekyll-enough [0-9a-f]{40}$/m.test(pins) && /^anecdote\.channel [0-9a-f]{40}$/m.test(pins));
 
-console.log("maker-sources");
+console.log("maker-sources, the clone and the bundle");
 const tmp = mkdtempSync(join(tmpdir(), "maker-"));
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (u, init) => {
+  const s = String(u);
+  if (s.startsWith("file:")) return new Response(readFileSync(fileURLToPath(s)));
+  return realFetch(u, init);
+};
 try {
   const own = join(tmp, "own");
   mkdirSync(join(own, "First-Piece"), { recursive: true });
   writeFileSync(join(own, "First-Piece/index.md"), "---\ntitle: First Piece\n---\n\nA line.\n");
   writeFileSync(join(own, "First-Piece/photo.jpg"), Buffer.from([0xff, 0xd8, 0xff]));
   git(own, "init", "-q", "-b", "main"); git(own, "add", "."); git(own, "commit", "-qm", "one");
+  writeFileSync(join(own, "First-Piece/index.md"), "---\ntitle: First Piece\n---\n\nA line.\n\nA second.\n");
+  git(own, "commit", "-qam", "two");
   const site = join(tmp, "site");
   mkdirSync(join(site, "journal/house/Notice"), { recursive: true });
   writeFileSync(join(site, "_config.yml"), "title: Test\n");
@@ -45,20 +54,43 @@ try {
   run("node", [join(root, "bin/maker-sources.mjs"), "--site", site, "--out", out]);
   const src = JSON.parse(readFileSync(out, "utf8"));
   const w = src.journals.find((j) => j.path === "journal/writer"), h = src.journals.find((j) => j.path === "journal/house");
+  const head = git(own, "rev-parse", "HEAD").trim();
   ok("finds both journals", src.journals.length === 2 && w && h);
-  ok("a mounted journal sends to its own repository, at its root", w && w.repo === "example/cite-writer" && w.prefix === "");
-  ok("a plain journal sends to the site's repository, under its path", h && h.repo === "example/site" && h.prefix === "journal/house/");
-  ok("records the commit the site was built from", w && w.head === git(own, "rev-parse", "HEAD").trim());
-  ok("carries the text and leaves binaries to the live site", w && "First-Piece/index.md" in w.files && !("First-Piece/photo.jpg" in w.files));
+  ok("a mounted journal is cloned from a pack beside sources.json", w && w.pack === "writer.pack" && w.commits === 2 && !w.files && w.repo === "example/cite-writer");
+  ok("a plain journal carries its text instead", h && h.repo === "example/site" && h.prefix === "journal/house/" && "Notice/index.md" in h.files && !h.pack);
+  ok("records the commit the site was built from", w && w.head === head);
+
+  const { repo: newRepo } = await import(pathToFileURL(join(root, "maker/vendor/git-enough/repo.mjs")).href);
+  const { parseCommit, walkTree } = await import(pathToFileURL(join(root, "maker/vendor/git-enough/read.mjs")).href);
+  const { cloneInto, bundleSince, commitsSince } = await import(pathToFileURL(join(root, "maker/clone.mjs")).href);
+  const r = newRepo();
+  await cloneInto(r, pathToFileURL(join(site, "_site/maker/writer.pack")).href, head);
+  const tip = parseCommit(r.objects.get(head).content);
+  const entries = [...walkTree(r.objects, tip.tree)];
+  const photo = entries.find((e) => e.path === "First-Piece/photo.jpg");
+  ok("the clone holds the whole history", r.resolveHead() === head && r.objects.has(tip.parents[0]));
+  ok("the clone leaves binaries out but keeps their entries", photo && !r.objects.has(photo.oid) && entries.find((e) => e.path === "First-Piece/index.md").size > 0);
+
+  // a commit made on the device, the way the app makes one: the previous tree with one file laid over it
+  const me = { name: "Writer", email: "", epoch: 1800000000, tz: "+0000" };
+  const index = entries.map((e) => ({ path: e.path, oid: e.oid, mode: e.mode }));
+  index.find((e) => e.path === "First-Piece/index.md").oid = await r.addBlob(new TextEncoder().encode("---\ntitle: First Piece\n---\n\nWritten on the device.\n"));
+  const made = await r.commitTree({ tree: await r.writeTree(index), parents: [head], author: me, committer: me, message: "First Piece\n" });
+  r.updateRef("refs/heads/main", made);
+  ok("counts only what the device made", commitsSince(r.objects, made, head).length === 1);
+  ok("no bundle when nothing was made", (await bundleSince(r, { head, base: head })) === null);
+  const b = await bundleSince(r, { head: made, base: head });
+  const file = join(tmp, "writer.bundle");
+  writeFileSync(file, b.bytes);
+  let verified = true; try { git(own, "bundle", "verify", file); } catch { verified = false; }
+  ok("real git verifies the bundle against the repository", verified);
+  git(own, "fetch", "-q", file, "main:refs/heads/from-device");
+  ok("real git takes it: one commit on top, only the piece changed", git(own, "rev-parse", "from-device").trim() === made
+    && git(own, "diff", "--name-only", head, "from-device").trim() === "First-Piece/index.md");
+  ok("the binary the clone left out is still in the device's commit", git(own, "ls-tree", "-r", "--name-only", "from-device").includes("First-Piece/photo.jpg"));
 } finally { rmSync(tmp, { recursive: true, force: true }); }
 
 console.log("the in-browser build");
-const realFetch = globalThis.fetch;
-globalThis.fetch = async (u, init) => {
-  const s = String(u);
-  if (s.startsWith("file:")) return new Response(readFileSync(fileURLToPath(s)));
-  return realFetch(u, init);
-};
 const { build } = await import(pathToFileURL(join(root, "maker/site.mjs")).href);
 const { site } = await build(new Map([
   ["Momentary/index.md", "---\ntitle: Momentary\nauthor: Writer\n---\n\n**Big first.** Then the rest, with a [link](https://example.org).\n"],
@@ -67,39 +99,11 @@ const html = site["_site/journal/writer/Momentary/index.html"];
 ok("renders the piece at its own URL", !!html);
 ok("renders it with this engine's layout", !!html && /<html/i.test(html) && html.includes("<strong>Big first.</strong>"));
 
-console.log("sending");
-const { publish, Conflict } = await import(pathToFileURL(join(root, "maker/publish.mjs")).href);
-function github(head, theirs = []) {
-  const calls = [];
-  globalThis.fetch = async (u, init = {}) => {
-    const m = init.method || "GET", p = String(u).replace("https://api.github.com/repos/example/cite-writer", "");
-    const body = init.body ? JSON.parse(init.body) : null;
-    calls.push({ m, p, body, auth: init.headers && init.headers.Authorization });
-    const json = (o) => new Response(JSON.stringify(o), { status: 200, headers: { "Content-Type": "application/json" } });
-    if (m === "GET" && p.startsWith("/git/ref/")) return json({ object: { sha: head } });
-    if (m === "GET" && p.startsWith("/compare/")) return json({ files: theirs.map((filename) => ({ filename })) });
-    if (m === "GET" && p.startsWith("/git/commits/")) return json({ tree: { sha: "tree0" } });
-    if (m === "POST" && p === "/git/trees") return json({ sha: "tree1" });
-    if (m === "POST" && p === "/git/commits") return json({ sha: "c".repeat(40) });
-    if (m === "PATCH") return json({});
-    return new Response("{}", { status: 404 });
-  };
-  return calls;
-}
-let calls = github("a".repeat(40));
-const res = await publish({ repo: "example/cite-writer", token: "t0k", base: "a".repeat(40), changes: new Map([["Momentary/index.md", "new text\n"], ["Old/index.md", null]]), message: "Momentary" });
-ok("one commit, on top of the branch, fast-forward only", res.sha === "c".repeat(40) && calls.at(-1).m === "PATCH" && calls.at(-1).body.force === false
-  && calls.find((c) => c.p === "/git/commits" && c.m === "POST").body.parents[0] === "a".repeat(40));
-const tree = calls.find((c) => c.p === "/git/trees").body;
-ok("only the changed files, over the current tree", tree.base_tree === "tree0" && tree.tree.length === 2 && tree.tree.find((t) => t.path === "Old/index.md").sha === null);
-ok("the token goes only to api.github.com", calls.every((c) => c.auth === "Bearer t0k"));
-calls = github("b".repeat(40), ["Other/index.md"]);
-const moved = await publish({ repo: "example/cite-writer", token: "t", base: "a".repeat(40), changes: new Map([["Momentary/index.md", "x"]]), message: "m" });
-ok("goes ahead when the branch moved elsewhere", moved.movedFrom === "b".repeat(40));
-calls = github("b".repeat(40), ["Momentary/index.md"]);
-let refused = null; try { await publish({ repo: "example/cite-writer", token: "t", base: "a".repeat(40), changes: new Map([["Momentary/index.md", "x"]]), message: "m" }); } catch (e) { refused = e; }
-ok("refuses when the same file moved on GitHub, and writes nothing", refused instanceof Conflict && !calls.some((c) => c.m !== "GET"));
 globalThis.fetch = realFetch;
+
+console.log("no accounts");
+const shipped = ["app.mjs", "clone.mjs", "site.mjs", "store.mjs", "index.html"].map((f) => readFileSync(join(root, "maker", f), "utf8")).join("\n");
+ok("the maker never talks to GitHub or asks for a token", !/api\.github\.com|Authorization|github_pat/i.test(shipped));
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

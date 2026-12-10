@@ -46,7 +46,8 @@ export function filesOf(repo, commit) {
   if (!commit) return { files, gitlinks };
   for (const f of filesAt(repo.objects, commit)) {
     if (f.mode === "160000") { gitlinks.push({ path: f.path, oid: f.oid }); continue; }
-    files.set(f.path, repo.objects.get(f.oid).content);
+    const o = repo.objects.get(f.oid);
+    if (o) files.set(f.path, o.content);   // a binary the clone left out: the preview takes it from the live site
   }
   return { files, gitlinks };
 }
