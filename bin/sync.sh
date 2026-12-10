@@ -19,6 +19,9 @@ rsync -a --delete "$eng/css/"      css/
 rsync -a --delete "$eng/js/"       js/
 rsync -a --delete "$eng/fonts/"    fonts/
 rsync -a --delete "$eng/img/"      img/
+# The maker: write and preview this site's journals on a phone, offline (docs/maker.md). Served at /maker/;
+# its service worker comes from skel/ because it has to sit at the root.
+rsync -a --delete "$eng/maker/"    maker/
 
 # Site-root boilerplate pages (no --delete: only writes the skel files).
 # A site shadows one by committing its own and adding --exclude='<file>' here.

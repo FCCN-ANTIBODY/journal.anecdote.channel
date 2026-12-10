@@ -99,6 +99,9 @@ deepen reliance on them.
 `bin/pile-graduate.mjs` / `pile-publish.mjs` / `pile-splash.mjs` + `bin/pile-core.mjs` (a journal's text
 sealed in its own data pile, disclosed by `core.json`, rebuilt and proven at build time; the crypto is data-pile's,
 mounted at `.pile-engine/`; see `docs/pile.md`),
+`maker/` + `skel/maker-sw.js` + `bin/maker-sources.mjs` / `maker-engine.mjs` / `maker-vendor` (the offline
+journal maker every mounting site serves at `/maker/`: write, preview with this engine's layouts through
+jekyll-enough, and send back to the journal's repository from the writer's device; see `docs/maker.md`),
 `bin/build-intermediates` (the portable form of what a journal has cut — arrangement and
 recorded pins, never prose), and the composite actions `build` (with `try_latest` +
 last-known-good fallback), `build-intermediates`, `advance-engine`, `advance-submodules`,
