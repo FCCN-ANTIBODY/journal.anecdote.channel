@@ -1,0 +1,17 @@
+---
+layout: null
+sitemap: false
+permalink: /maker/manifest.webmanifest
+---
+{
+  "name": {{ site.title | append: " · maker" | jsonify }},
+  "short_name": {{ site.title | jsonify }},
+  "start_url": "/maker/",
+  "scope": "/maker/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "icons": [
+    { "src": "/img/favicon.512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/img/favicon.128.png", "sizes": "128x128", "type": "image/png" }
+  ]
+}

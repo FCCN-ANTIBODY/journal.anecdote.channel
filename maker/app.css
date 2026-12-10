@@ -81,5 +81,5 @@ button:disabled { opacity: .45; cursor: default; }
 .mk-card label.mk-inline input { width: auto; margin: 0; }
 .mk-changes li { cursor: default; font-size: .9em; }
 .mk-changes .k { opacity: .6; margin-right: .4rem; }
-#send-result.ok, #refresh-result.ok { color: var(--io); }
-#send-result.bad, #refresh-result.bad { color: #b42318; }
+#keep-result.ok { color: var(--io); overflow-wrap: anywhere; }
+#keep-result.bad, #start-journals .bad { color: #b42318; }

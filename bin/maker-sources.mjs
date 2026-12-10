@@ -1,21 +1,22 @@
 #!/usr/bin/env node
-// Write the site's journals as the maker's starting point: _site/maker/sources.json.
+// Write the site's journals as the maker's starting point: _site/maker/sources.json, plus one pack per journal.
 //
 //   node <engine>/bin/maker-sources.mjs [--site DIR] [--out FILE]      (bin/build.sh runs it after Jekyll)
 //
-// For every author mounted under the journal dir (`journal:` in _config.yml, default journal/), it records
-// the text the author's repository holds and where that repository is, so a writer's phone can start from
-// exactly what the site was built from and send changes back to the same place:
+// For every author mounted under the journal dir (`journal:` in _config.yml, default journal/):
 //
-//   { journal, journals: [{ name, path, repo, branch, prefix, head, files: {path: text}, gitlinks, submodules }] }
+//   { journal, journals: [{ name, path, repo, branch, prefix, head, pack?, files?, gitlinks }] }
 //
-// A mount that is a submodule is its own repository (prefix ""); a plain directory is part of the site's
-// repository (prefix "journal/<name>/"). Ejected pieces stay gitlinks: their text is in their own
-// repositories. Binary files (exhibits) are left out; the maker's preview takes them from the live site.
+// A mount that is a submodule is its own repository, and the maker CLONES it: `pack` names a packfile next to
+// sources.json holding the repository's whole history (every commit and tree, and every text blob), so the
+// writer's device holds the journal's own lineage and becomes its origin from then on. Binary blobs (exhibits,
+// audio) are left out; their tree entries stay, so a commit made on the device keeps them, and the preview
+// takes them from the live site. A plain directory is part of the site's repository, which is not cloned:
+// `files` carries its text instead, and the device starts it as a fresh root commit.
 // Everything here is already public in those repositories; this only puts it on the site's own origin.
 import { readFileSync, readdirSync, statSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
@@ -44,6 +45,28 @@ function walk(root, prefix, into) {
   return into;
 }
 
+// The journal's history as one packfile: every object reachable from HEAD except binary and oversized blobs.
+// Real git writes it (deltified against objects in the same pack only, so it is never thin).
+function packOf(dir, file) {
+  const list = git(dir, "rev-list", "--objects", "HEAD");
+  if (!list) return null;
+  const check = spawnSync("git", ["-C", dir, "cat-file", "--batch-check=%(objecttype) %(objectname) %(objectsize) %(rest)"], { input: list + "\n", encoding: "utf8", maxBuffer: 1 << 28 });
+  if (check.status !== 0) return null;
+  const keep = []; let commits = 0;
+  for (const line of check.stdout.split("\n")) {
+    const [type, oid, size, ...rest] = line.split(" "); if (!oid) continue;
+    const name = rest.join(" ");
+    if (type === "blob" && !((TEXT.test(name) || /(^|\/)\.gitmodules$/.test(name)) && Number(size) <= MAX)) continue;
+    if (type === "commit") commits++;
+    keep.push(name ? `${oid} ${name}` : oid);
+  }
+  const packed = spawnSync("git", ["-C", dir, "pack-objects", "--stdout", "--delta-base-offset", "-q"], { input: keep.join("\n") + "\n", maxBuffer: 1 << 30 });
+  if (packed.status !== 0) return null;
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, packed.stdout);
+  return { objects: keep.length, commits };
+}
+
 let journalDir = "journal";
 try { const m = /^journal:\s*"?([^"\s#]+)"?/m.exec(readFileSync(join(site, "_config.yml"), "utf8")); if (m) journalDir = m[1]; } catch {}
 const siteModules = existsSync(join(site, ".gitmodules")) ? modules(readFileSync(join(site, ".gitmodules"), "utf8")) : {};
@@ -64,18 +87,24 @@ for (const name of existsSync(root) ? readdirSync(root).sort() : []) {
     const [meta, p] = l.split("\t"), rel = own ? p : p.slice(path.length + 1);
     return { path: rel, oid: meta.split(" ")[2], url: (inner[rel] || {}).url || null };
   });
-  const skip = new Set(gitlinks.map((g) => g.path));
-  const files = {};
-  walk(dir, "", files);
-  for (const k of Object.keys(files)) if ([...skip].some((s) => k === s || k.startsWith(s + "/"))) delete files[k];
-  journals.push({
+  const entry = {
     name, path,
     repo: own ? slugRepo(sm.url) : siteRepo,
     branch: (own && sm.branch) || "main",
     prefix: own ? "" : path + "/",
-    head, files, gitlinks,
-  });
+    head, gitlinks,
+  };
+  const pack = own ? packOf(dir, join(dirname(out), `${name}.pack`)) : null;
+  if (pack) Object.assign(entry, { pack: `${name}.pack`, objects: pack.objects, commits: pack.commits });
+  else {
+    const skip = new Set(gitlinks.map((g) => g.path));
+    const files = {};
+    walk(dir, "", files);
+    for (const k of Object.keys(files)) if ([...skip].some((s) => k === s || k.startsWith(s + "/"))) delete files[k];
+    entry.files = files;
+  }
+  journals.push(entry);
 }
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, JSON.stringify({ journal: journalDir, site: siteRepo, journals }));
-console.log(`maker-sources: ${journals.map((j) => `${j.path} (${Object.keys(j.files).length} files, ${j.gitlinks.length} ejected)`).join(", ") || "no journals"} -> ${out}`);
+console.log(`maker-sources: ${journals.map((j) => `${j.path} (${j.pack ? `cloned: ${j.commits} commits, ${j.objects} objects` : `${Object.keys(j.files).length} files`}, ${j.gitlinks.length} ejected)`).join(", ") || "no journals"} -> ${out}`);

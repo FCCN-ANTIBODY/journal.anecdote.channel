@@ -12,7 +12,7 @@ export function split(src) {
   const m = FENCE.exec(src);
   return m ? { yaml: m[1], body: src.slice(m[0].length) } : { yaml: "", body: src };
 }
-export const join = (yaml, body) => "---\n" + yaml.replace(/\n+$/, "") + "\n---\n\n" + body.replace(/^\n+/, "");
+export const join = (yaml, body) => "---\n" + yaml.replace(/\n+$/, "") + "\n---\n\n" + body.replace(/^\n+/, "").replace(/\n*$/, "\n");
 export const read = (yaml) => { try { return parse(yaml) || {}; } catch { return {}; } };
 
 // The form: what a writer of this journal decides about a piece. Order is the order shown.
