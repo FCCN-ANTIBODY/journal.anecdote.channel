@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<!-- The journal maker. Write markdown you can see, in the journal's own type; save, and it is a commit
+     in a git repository that lives on this device; the journal is rebuilt from that commit and staged
+     at this origin's own URLs, so the preview is the site, not a picture of it. Nothing is sent anywhere. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>journal maker</title>
+<link rel="stylesheet" href="/css/engine.css">
+<link rel="stylesheet" href="/css/journal.css">
+<link rel="stylesheet" href="/css/figures.css">
+<link rel="stylesheet" href="/css/references.css">
+<link rel="stylesheet" href="/css/media.css">
+<link rel="stylesheet" href="/maker/app.css">
+<body>
+<header class="mk-bar">
+  <span class="mk-name" id="journal-name">journal</span>
+  <span class="mk-status" id="status">opening…</span>
+  <button class="mk-save" id="save" disabled>Save</button>
+</header>
+
+<main class="mk-main">
+  <section class="mk-view" id="v-start" hidden>
+    <div class="mk-card">
+      <div class="mk-h">Write this journal on this device</div>
+      <p>The journal comes onto this device as it was when the site was last built. Everything you write stays here, in a git repository in this browser: saving is a commit, and the preview is the journal built from that commit. Nothing leaves until you send it.</p>
+      <div id="start-journals"></div>
+      <p id="start-none" class="mk-muted" hidden>This site has no journal to start from yet.</p>
+    </div>
+  </section>
+
+  <section class="mk-view" id="v-pieces" hidden>
+    <form class="mk-new" id="new-form">
+      <input id="new-title" placeholder="A new piece, by its title" autocomplete="off">
+      <button class="mk-primary">New</button>
+    </form>
+    <ul class="mk-list" id="pieces"></ul>
+  </section>
+
+  <section class="mk-view mk-write" id="v-write" hidden>
+    <h2 class="journal-font" id="piece-title" contenteditable="plaintext-only" spellcheck="true"></h2>
+    <details class="mk-details" id="details">
+      <summary>Details <span id="details-sum" class="mk-muted"></span></summary>
+      <div id="fields"></div>
+    </details>
+    <div id="layout"><article class="content" id="editor"></article></div>
+  </section>
+
+  <section class="mk-view mk-preview" id="v-preview" hidden>
+    <div class="mk-row"><span id="preview-what" class="mk-muted"></span> <a id="preview-open" target="_blank">open</a></div>
+    <iframe id="preview" title="your journal, as staged on this device"></iframe>
+  </section>
+
+  <section class="mk-view" id="v-history" hidden>
+    <ul class="mk-list" id="history"></ul>
+  </section>
+
+  <section class="mk-view" id="v-send" hidden>
+    <div class="mk-card">
+      <div class="mk-h">Send to <span id="send-repo"></span></div>
+      <p class="mk-muted" id="send-base"></p>
+      <ul class="mk-list mk-changes" id="send-changes"></ul>
+      <label>What changed <input id="send-message" autocomplete="off"></label>
+      <label>GitHub token <input id="send-token" type="password" autocomplete="off" placeholder="github_pat_…"></label>
+      <label class="mk-inline"><input id="send-remember" type="checkbox"> keep it on this device</label>
+      <p class="mk-muted">A <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fine-grained token</a> with <b>Contents: read and write</b> on that one repository. It goes to api.github.com and nowhere else.</p>
+      <button class="mk-primary" id="send">Send</button>
+      <p id="send-result"></p>
+      <hr>
+      <button id="refresh">Take the site's newer copy</button>
+      <p class="mk-muted" id="refresh-result"></p>
+    </div>
+  </section>
+</main>
+
+<nav class="mk-tabs" id="tabs">
+  <button data-view="pieces">Pieces</button>
+  <button data-view="write">Write</button>
+  <button data-view="preview">Preview</button>
+  <button data-view="history">History</button>
+  <button data-view="send">Send</button>
+</nav>
+<script type="module" src="/maker/app.mjs"></script>
+</body>
+</html>

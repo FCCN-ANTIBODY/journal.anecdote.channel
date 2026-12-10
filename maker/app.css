@@ -1,0 +1,85 @@
+/* The maker's own chrome. Kept out of the journal's way: system type, small, at the edges. The middle of
+   the screen belongs to the engine's stylesheet. */
+:root { --bar: 46px; --tabs: 54px; }
+body { min-height: 100vh; }
+[hidden] { display: none !important; }
+.mk-bar, .mk-tabs, .mk-card, .mk-list, .mk-new, .mk-details, .mk-row {
+  font: 15px/1.4 system-ui, -apple-system, sans-serif; text-shadow: none;
+}
+.mk-bar {
+  position: sticky; top: 0; z-index: 20; height: var(--bar); box-sizing: border-box;
+  display: flex; align-items: center; gap: .7rem; padding: 0 .8rem;
+  background: var(--shade-hard); border-bottom: 1px solid var(--border); backdrop-filter: blur(8px);
+}
+.mk-name { font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw; }
+.mk-status { flex: 1; opacity: .7; font-size: .85em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mk-status.dirty { opacity: 1; color: var(--io); }
+.mk-bar button, .mk-tabs button, .mk-card button, .mk-new button, .mk-row button {
+  font: inherit; border-radius: .55rem; padding: .4rem .9rem; border: 1px solid var(--border);
+  background: var(--bg2); color: var(--fg2); cursor: pointer;
+}
+button.mk-primary, .mk-save:not(:disabled) { background: var(--accent); color: var(--accent-fg); border-color: transparent; font-weight: 600; }
+button:disabled { opacity: .45; cursor: default; }
+.mk-main { padding-bottom: calc(var(--tabs) + env(safe-area-inset-bottom) + 1rem); }
+.mk-tabs {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; gap: .3rem;
+  padding: .4rem .5rem calc(.4rem + env(safe-area-inset-bottom)); background: var(--shade-hard);
+  border-top: 1px solid var(--border); backdrop-filter: blur(8px);
+}
+.mk-tabs button { flex: 1; border: 0; background: transparent; padding: .55rem 0; }
+.mk-tabs button[aria-current="true"] { background: var(--bg2); font-weight: 650; color: var(--io); }
+.mk-muted { opacity: .65; }
+
+.mk-card { max-width: 30rem; margin: 2rem auto; padding: 1.2rem; border: 1px solid var(--border); border-radius: 1rem; background: var(--shade); }
+.mk-card .mk-h { font-size: 1.25em; font-weight: 650; margin-bottom: .4rem; }
+.mk-card label { display: block; margin: .7rem 0; }
+.mk-card input, .mk-new input, .mk-details input {
+  font: inherit; display: block; width: 100%; box-sizing: border-box; margin-top: .25rem;
+  padding: .55rem .6rem; border-radius: .5rem; border: 1px solid var(--border); background: var(--bg1); color: var(--fg2);
+}
+.mk-card hr { border: 0; border-top: 1px solid var(--border); margin: 1.2rem 0; }
+
+.mk-new { display: flex; gap: .5rem; max-width: 40rem; margin: 1rem auto; padding: 0 .8rem; }
+.mk-new input { margin: 0; }
+.mk-list { list-style: none; max-width: 40rem; margin: 0 auto; padding: 0 .8rem; }
+.mk-list li { padding: .7rem .2rem; border-bottom: 1px solid var(--border); cursor: pointer; }
+.mk-list .t { font-weight: 600; }
+.mk-list .m { font-size: .82em; opacity: .7; display: flex; gap: .6rem; flex-wrap: wrap; margin-top: .15rem; }
+.mk-list .pill { border-radius: 1rem; padding: 0 .5rem; border: 1px solid var(--border); }
+.mk-list .pill.dirty { color: var(--io); border-color: var(--io); }
+.mk-list .pill.draft { opacity: .8; }
+.mk-list li.ejected { cursor: default; opacity: .85; }
+.mk-list li.ejected .t::after { content: " \2197"; opacity: .6; }
+.mk-list li.current { background: var(--shade); }
+
+/* Writing */
+.mk-write h2 { margin: 1.2rem 0 .4rem !important; outline: none; position: relative; top: auto; min-height: 1em; padding: .15em .5rem 0; width: 100%; box-sizing: border-box; text-align: center; line-height: 1.1; }
+.mk-write h2:empty::before { content: "Title"; opacity: .35; }
+.mk-details { max-width: 40rem; margin: .2rem auto .6rem; padding: 0 .8rem; }
+.mk-details summary { cursor: pointer; text-align: center; opacity: .8; }
+.mk-details .f { display: grid; grid-template-columns: 8rem 1fr; align-items: center; gap: .5rem; margin: .4rem 0; }
+.mk-details .f input[type="checkbox"] { width: auto; justify-self: start; }
+#editor { outline: none; min-height: 50vh; align-content: start; caret-color: var(--io); }
+#editor > *, #editor li, #editor blockquote p { white-space: pre-wrap; }
+#editor .mk { opacity: .38; font-weight: normal; font-style: normal; text-shadow: none; }
+#editor strong .mk, #editor em .mk { font-family: inherit; }
+#editor a { text-decoration: underline; cursor: text; }
+#editor ul, #editor ol { list-style: none; padding-left: 0; }
+#editor .liq, #editor pre.raw, #editor pre.fence { font: .78em/1.5 ui-monospace, Menlo, monospace; color: var(--io); opacity: .8; }
+#editor pre.raw, #editor pre.fence { margin: .5em 0; text-align: left; }
+#editor p.rule { text-align: center; }
+#editor .img { font-size: .8em; opacity: .85; }
+
+/* Preview */
+.mk-preview { display: flex; flex-direction: column; height: calc(100vh - var(--bar) - var(--tabs) - env(safe-area-inset-bottom)); }
+.mk-row { display: flex; gap: .8rem; align-items: center; padding: .4rem .8rem; font-size: .85em; }
+.mk-row a { margin-left: auto; }
+#preview { flex: 1; width: 100%; border: 0; background: var(--bg1); }
+
+/* Send */
+.mk-card label.mk-inline { display: flex; gap: .5rem; align-items: center; }
+.mk-card label.mk-inline input { width: auto; margin: 0; }
+.mk-changes li { cursor: default; font-size: .9em; }
+.mk-changes .k { opacity: .6; margin-right: .4rem; }
+#send-result.ok, #refresh-result.ok { color: var(--io); }
+#send-result.bad, #refresh-result.bad { color: #b42318; }

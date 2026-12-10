@@ -1,0 +1,90 @@
+// site.mjs — build a commit into a site and stage it as this origin's own pages.
+//
+// The writer's repository is a journal's own: pieces at its root. The Journal engine is MOUNTED around it
+// at build time, the way a node mounts .journal-engine and the journal at journal/<name>/, with the site's
+// own settings (site.json, rendered by the site's Jekyll) layered over the engine's. Nothing of the engine is
+// ever committed into the writer's history.
+//
+// Staging writes every built file into one Cache Storage bucket. The service worker (/maker-sw.js) answers
+// the maker's preview frame from it, and only that frame: the live site stays the live site.
+import { buildSite } from "./vendor/jekyll-enough/build.mjs";
+import { parse as parseYaml } from "./vendor/jekyll-enough/yaml.mjs";
+import { render as markdownMore } from "./vendor/press/markdown-more.mjs";
+import { filesAt } from "./vendor/git-enough/read.mjs";
+
+export const STAGE = "maker-staged";   // the service worker reads the same name
+const TEXT = /\.(md|markdown|html|yml|yaml|json|css|js|xml|xsl|txt|svg)$/i;
+const dec = new TextDecoder();
+
+let engine = null;
+export async function loadEngine() {
+  if (!engine) engine = await (await fetch(new URL("./engine.json", import.meta.url))).json();
+  return engine;
+}
+
+// _plugins/antibody.rb, ported. Also url_encode, which the engine's root.html uses and jekyll-enough lacks.
+export const filters = {
+  antibody_data_key: (u) => String(u ?? "").replace(/'/g, "").replace(/\.md$/, "").replace(/^\/?publish\//, "journal/").replace(/\//g, ""),
+  antibody_domain: (u) => { try { return new URL(String(u)).host; } catch { return String(u ?? "").replace(/^https?:\/\//, "").split("/")[0]; } },
+  antibody_unscheme: (u, mode = "link") => String(u ?? "").replace(/^https?:/, mode === "label" ? ":" : ""),
+  url_encode: (s) => encodeURIComponent(String(s ?? "")).replace(/%20/g, "+"),
+  prepend: (s, p) => String(p ?? "") + String(s ?? ""),
+};
+
+// kramdown's typographer and jekyll-link-attributes, as a pass after the markdown plug, so the preview
+// reads like the live journal. Only text outside tags is touched.
+function typeset(html) {
+  return html.split(/(<[^>]+>)/).map((part) => {
+    if (part.startsWith("<")) return /^<a\s[^>]*href="(https?:)?\/\//.test(part) && !/\brel=/.test(part) ? part.replace(/^<a\s/, '<a rel="external nofollow noopener" target="_blank" ') : part;
+    return part.replace(/(^|[\s(\[{"'])"/g, "$1“").replace(/"/g, "”").replace(/(\w)'/g, "$1’").replace(/'/g, "‘");
+  }).join("");
+}
+const renderMarkdown = (src) => typeset(markdownMore(src));
+
+export function filesOf(repo, commit) {
+  const files = new Map(), gitlinks = [];
+  if (!commit) return { files, gitlinks };
+  for (const f of filesAt(repo.objects, commit)) {
+    if (f.mode === "160000") { gitlinks.push({ path: f.path, oid: f.oid }); continue; }
+    files.set(f.path, repo.objects.get(f.oid).content);
+  }
+  return { files, gitlinks };
+}
+
+// Build the site for `files` (path -> bytes|string, repo-relative). Returns { site, gaps, ms }.
+export async function build(files, { mount = "journal/writer", siteConfig = {} } = {}) {
+  const eng = await loadEngine();
+  const config = { ...parseYaml(eng.config), ...siteConfig };
+  const tree = { ...eng.files, "_config.yml": "\0layered" };
+  const authors = new Set();
+  const binary = {};
+  for (const [path, content] of files) {
+    const at = `${mount}/${path}`;
+    if (typeof content === "string" || TEXT.test(path)) {
+      const text = typeof content === "string" ? content : dec.decode(content);
+      tree[at] = text;
+      const a = /^author:\s*"?([^"\n]+)"?\s*$/m.exec(text); if (a) authors.add(a[1].trim());
+    } else binary[at] = content;
+  }
+  // site-owned partials the engine expects a node to supply
+  // the site's own partials are the site's (bin/sync.sh never writes them); the preview leaves them blank
+  for (const a of authors) tree[`_includes/contact/${a.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}.md`] = "";
+  tree["_includes/constitution/readme.md"] = tree["_includes/constitution/license.md"] = "";
+  const gaps = [];
+  const t0 = performance.now();
+  const site = buildSite(tree, { parseYaml: (t) => (t === "\0layered" ? config : parseYaml(t)), filters, lenient: true, gaps, renderMarkdown, time: new Date().toISOString() });
+  for (const [k, v] of Object.entries(binary)) site["_site/" + k] = v;
+  return { site, gaps: [...new Set(gaps)], ms: Math.round(performance.now() - t0) };
+}
+
+const TYPES = { html: "text/html", css: "text/css", js: "text/javascript", json: "application/json", xml: "application/xml", xsl: "application/xml", svg: "image/svg+xml", txt: "text/plain", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif" };
+export async function stage(site, commit) {
+  await caches.delete(STAGE);
+  const c = await caches.open(STAGE);
+  await Promise.all(Object.entries(site).map(([k, v]) => {
+    const path = "/" + k.replace(/^_site\//, "");
+    const ext = (/\.([a-z0-9]+)$/i.exec(path) || [])[1]?.toLowerCase();
+    return c.put(new Request(path), new Response(v, { headers: { "content-type": (TYPES[ext] || "application/octet-stream") + (/^(html|css|js|xml|xsl|txt|json)$/.test(ext) ? "; charset=utf-8" : ""), "x-staged-commit": commit || "" } }));
+  }));
+  return Object.keys(site).length;
+}

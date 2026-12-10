@@ -1,0 +1,24 @@
+---
+layout: null
+sitemap: false
+---
+{%- comment -%}
+  The site's own settings, for the maker. Rendered by the site's Jekyll, so it is always the layered config
+  (engine _config.yml under the site's) this very build used. Only keys the journal layouts read are here.
+{%- endcomment -%}
+{
+  "title": {{ site.title | jsonify }},
+  "url": {{ site.url | jsonify }},
+  "journal": {{ site.journal | default: "journal" | jsonify }},
+  "civic_node": {{ site.civic_node | jsonify }},
+  "civic_abbr": {{ site.civic_abbr | jsonify }},
+  "civic_tag": {{ site.civic_tag | jsonify }},
+  "license_badge": {{ site.license_badge | jsonify }},
+  "license_url": {{ site.license_url | jsonify }},
+  "repo_url": {{ site.repo_url | jsonify }},
+  "repo_name": {{ site.repo_name | jsonify }},
+  "search_repos": {{ site.search_repos | jsonify }},
+  "og_description": {{ site.og_description | jsonify }},
+  "preferences": {{ site.preferences | jsonify }},
+  "exhibit_origins": {{ site.exhibit_origins | jsonify }}
+}
