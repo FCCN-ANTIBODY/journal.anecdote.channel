@@ -23,6 +23,13 @@ inputs:
       passes its path here so every hardcoded engine reference below resolves.
     required: false
     default: '.journal-engine'
+  track:
+    description: >-
+      The engine branch try_latest follows. A site that wants engine work to reach it only when
+      promoted names a release branch here (e.g. `stable`). If the branch does not exist, the
+      build holds the committed pin and says so.
+    required: false
+    default: 'main'
 
 outputs:
   build_sha:
@@ -54,7 +61,7 @@ runs:
     - name: Fetch latest journal tip
       if: inputs.try_latest == 'true'
       env:
-        TRACK: ${{ inputs.track }}
+        TRACK: ${{ inputs.track || 'main' }}
       run: |
         if git -C "$JOURNAL_ENGINE" fetch origin "refs/heads/$TRACK"; then
           echo "JOURNAL_LATEST_SHA=$(git -C "$JOURNAL_ENGINE" rev-parse FETCH_HEAD)" >> $GITHUB_ENV
