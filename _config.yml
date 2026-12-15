@@ -84,6 +84,13 @@ repo_name: ""
 search_repos:
 
 og_description: ""
+
+# The journal's face: one stylesheet of colors and type (css/face.css lists what it defines). Empty means the
+# engine's neutral face, which has no look of its own. A site names its own at a path the site owns, never under
+# css/, which bin/sync.sh replaces; the layouts link it INSTEAD of css/face.css. Fonts a face names come from
+# this site's origin (font-src 'self'): the engine's fonts/ shelf, or the site's own files.
+#   face: /face/face.css
+face: ""
 preferences:
   dark: false
   year: "2026"

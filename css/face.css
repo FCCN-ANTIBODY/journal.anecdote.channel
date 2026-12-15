@@ -1,0 +1,39 @@
+/* face.css: the engine's own face, which is deliberately no face at all.
+ *
+ * A journal's look is not the engine's. This file is the neutral default: grays, no fonts of its own (the tool
+ * names JournalFont and ArticleFont, and with nothing behind those names the fallbacks it lists apply). A site
+ * wears its own face by naming a stylesheet in `face:` in its _config.yml, which the layouts link INSTEAD of
+ * this one, so a face is whole and never a patch over this.
+ *
+ * A face defines the variables below (light, then dark) and may define JournalFont and ArticleFont with
+ * @font-face. Everything else is the tool's and stays in the engine's other stylesheets.
+ */
+:root {
+  --bg1: oklch(0.96 0 0);
+  --bg2: oklch(0.99 0 0);
+  --io: oklch(0.45 0.08 250);
+  --fg1: oklch(0.25 0 0);
+  --fg2: oklch(0.15 0 0);
+  --fg-inverse: oklch(0.95 0 0);
+  --sh: oklch(0.9 0 0);
+  --stroke: oklch(0.93 0 0);
+  --shade-hard: oklch(0.95 0 0 / 0.95);
+  --shade: oklch(0.9 0 0 / 28%);
+  --border: oklch(1 0 0 / 25%);
+  --accent: oklch(0.4 0.05 250);
+  --accent-fg: oklch(0.96 0 0);
+  --accent-sh: #00000060;
+}
+:root[data-dark="true"] {
+  --bg1: oklch(0.2 0 0);
+  --bg2: oklch(0.25 0 0);
+  --io: oklch(0.8 0.08 250);
+  --fg1: oklch(0.9 0 0);
+  --fg2: oklch(0.93 0 0);
+  --fg-inverse: oklch(0.15 0 0);
+  --sh: oklch(0.15 0 0);
+  --stroke: oklch(0.27 0 0);
+  --shade-hard: oklch(0.22 0 0 / 95%);
+  --shade: oklch(0.22 0 0 / 25%);
+  --border: oklch(0 0 0 / 25%);
+}

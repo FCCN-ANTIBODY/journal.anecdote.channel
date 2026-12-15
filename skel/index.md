@@ -6,17 +6,29 @@ priority: 1.0  # minor: sitemap scan priority
 
 {% include indexed.html %}
 
+{%- comment -%}
+  The README and license sections are a civic node's constitution, which is site-owned. `site.constitution` is
+  set by _plugins/site-owned.rb when the site carries it; a bare journal host has none and shows neither.
+{%- endcomment -%}
+{% if site.constitution %}
 <section id="readme" class="content" markdown="1">
 [# README](/CONSTITUTION/)
 
 {% include constitution/readme.md %}
 </section>
+{% endif %}
 
 {% assign authors = site.pages
   | where_exp:"p","p.author"
   | where_exp:"p","p.index != false"
   | map: "author"
   | uniq %}
+{%- if authors.size == 0 %}
+<section id="empty" class="content" markdown="1">
+Nothing is written here yet. [Start writing](/maker/): the journal you start is kept on your own device, as a
+git repository with you as its origin, and nothing leaves it unless you carry it.
+</section>
+{%- endif %}
 <section id="authors">
 {% for author in authors %}
   {% assign emails = site.pages
@@ -73,8 +85,10 @@ priority: 1.0  # minor: sitemap scan priority
 {% endfor %}
 </section>
 
+{% if site.constitution %}
 <section id="license" class="content" markdown="1">
 [## License](/CONSTITUTION/)
 
 {% include constitution/license.md %}
 </section>
+{% endif %}
