@@ -42,6 +42,11 @@ The device holds one journal per site: whichever door the writer took first.
    the commit it was cloned at as the bundle's prerequisite. Any git takes it in
    (`git fetch <file>.bundle main`), and real git verifies it in `test/maker.test.mjs`.
 
+5. **A public copy, when you choose.** On the Write tab, *Public copy* renders the piece as of its last save, with
+   this engine's includes and filters, into one file: the descriptive front matter (title, author, date, tags), the
+   journal, the piece and the commit it is of, then the rendered body. It holds no template syntax, so a site that
+   publishes copies shows it as it is, with no build and no engine of its own. Exhibits do not travel in it.
+
 The maker asks the browser to keep its storage (`navigator.storage.persist()`). On a phone, add `/maker/` to
 the home screen and open it from there: iOS keeps a home-screen app's storage, and Safari's own storage is
 separate from it and can be cleared. Pieces ejected into their own repositories (gitlinks) are listed but not
@@ -56,6 +61,7 @@ editable here.
 | `maker/frontmatter.mjs` | front matter as a form, written back without reformatting the rest |
 | `maker/site.mjs` | the in-browser build (jekyll-enough plus this engine's filters) and the stage |
 | `maker/store.mjs` | IndexedDB: git objects, refs, settings |
+| `maker/copy.mjs` | a piece's public copy, and reading one back |
 | `maker/clone.mjs` | the one-time clone from the site's pack, and the bundle that carries the device's commits |
 | `maker/site.json` | the site's own config, rendered by Jekyll so the preview uses the site's title, URLs, face and constitution |
 | `maker/engine.json` | this engine's layouts, includes and CSS as text. `bin/build.sh` rewrites it into `_site/` on every build. The committed copy serves local work, and `bin/maker-engine.mjs --check` keeps it current. |

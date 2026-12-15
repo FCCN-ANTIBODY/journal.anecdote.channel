@@ -11,6 +11,7 @@ import { split, join, read, setKey, formValues, FIELDS, starter, slugOf } from "
 import { build, stage, filesOf } from "./site.mjs";
 import { parseCommit, walkTree } from "./vendor/git-enough/read.mjs";
 import { cloneInto, bundleSince, commitsSince } from "./clone.mjs";
+import { makeCopy } from "./copy.mjs";
 
 const $ = (id) => document.getElementById(id);
 const enc = new TextEncoder(), dec = new TextDecoder();
@@ -243,6 +244,23 @@ function refreshPreview(reload = false) {
   const f = $("preview");
   if (reload || new URL(f.src || "about:blank", location.href).pathname !== path) f.src = path + "?maker=" + (previewAt || "").slice(0, 7);
 }
+
+// ---- a public copy: the piece as of its last save, rendered here into one inert file ---------------------
+$("copy-piece").onclick = async () => {
+  const out = $("copy-result"); out.className = "mk-muted";
+  try {
+    const head = repo.resolveHead();
+    const { files } = filesOf(repo, head);
+    const { text, gaps } = await makeCopy(new Map([...files].map(([p, v]) => [p, asText(p, v)])), current, { journal: settings.name, source: head, mount: settings.path, siteConfig, layer: siteLayer });
+    const name = `${settings.name}--${current}.md`;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: "text/markdown" }));
+    a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    out.className = "ok";
+    out.textContent = `${name}, of ${head.slice(0, 7)}` + (changed().includes(current + "/index.md") ? " (unsaved edits are not in it)" : "") + (gaps.length ? `; missing while rendering: ${gaps.join(", ")}` : "");
+  } catch (e) { out.className = "bad"; out.textContent = "No copy: " + e.message; }
+};
 
 // ---- history -----------------------------------------------------------------------------------------
 function listHistory() {
