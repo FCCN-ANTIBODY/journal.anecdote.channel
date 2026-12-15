@@ -11,6 +11,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="apple-touch-icon" href="/img/favicon.300.png">
 <title>journal maker</title>
+<link rel="stylesheet" href="/css/face.css" id="face">
 <link rel="stylesheet" href="/css/engine.css">
 <link rel="stylesheet" href="/css/journal.css">
 <link rel="stylesheet" href="/css/figures.css">
@@ -27,11 +28,21 @@
 <main class="mk-main">
   <section class="mk-view" id="v-start" hidden>
     <div class="mk-card">
-      <div class="mk-h">Write this journal on this device</div>
-      <p>The journal's repository is cloned onto this device once, with its history, from the site as it was last built. From then on it lives in this browser and this device is its origin: saving is a commit, the preview is the journal built from that commit, and no account or connection is needed. Nothing leaves unless you carry it.</p>
+      <div class="mk-h">Your own journal</div>
+      <p>Start a journal of your own on this device. It is a git repository with this device as its origin: saving is a commit, the preview is the journal built from that commit, and no account or connection is needed. It has no name anyone else knows until you give it one. Nothing leaves unless you carry it.</p>
+      <form id="own-form">
+        <label>Your name, as the author of what you write <input id="own-author" autocomplete="name" required></label>
+        <label>The journal's folder <input id="own-name" placeholder="from your name" autocomplete="off"></label>
+        <button class="mk-primary" id="own-start">Start my journal</button>
+      </form>
+      <p id="own-result"></p>
       <p class="mk-muted">On a phone, add this page to your home screen first and open it from there, so the browser keeps what you write.</p>
+    </div>
+    <div class="mk-card" id="start-site">
+      <div class="mk-h">This site's journals</div>
+      <p>What this site publishes, cloned onto this device once, with its history, from the site as it was last built. You can read and write it here; what you make stays on this device until you carry it to the journal's keeper.</p>
       <div id="start-journals"></div>
-      <p id="start-none" class="mk-muted" hidden>This site has no journal to start from yet.</p>
+      <p id="start-none" class="mk-muted" hidden>This site publishes no journal of its own.</p>
     </div>
   </section>
 

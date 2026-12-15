@@ -20,5 +20,7 @@ sitemap: false
   "search_repos": {{ site.search_repos | jsonify }},
   "og_description": {{ site.og_description | jsonify }},
   "preferences": {{ site.preferences | jsonify }},
-  "exhibit_origins": {{ site.exhibit_origins | jsonify }}
+  "exhibit_origins": {{ site.exhibit_origins | jsonify }},
+  "face": {{ site.face | jsonify }},
+  "constitution": {{ site.constitution | jsonify }}
 }

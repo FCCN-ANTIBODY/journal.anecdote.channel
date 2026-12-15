@@ -29,8 +29,14 @@
   <meta name="viewport" content="width=device-width" />
   <meta http-equiv="X-UA-Compatible" content="ie=edge" />
 
-  <meta property="og:site_name" content="{{ site.civic_abbr }}-{{ site.title }}" />
-  <meta property="og:title" content="{{ page.title | default: site.civic_tag }}" />
+  {%- comment -%}
+    A civic node names itself `<abbr>-<title>`; a journal that is not one (no civic_abbr) is just its title.
+    Nothing below prints a civic node's banner, license badge or repository links unless the site set them,
+    so a bare host renders clean rather than with empty labels and broken images.
+  {%- endcomment -%}
+  {%- capture site_tag -%}{% if site.civic_abbr and site.civic_abbr != "" %}{{ site.civic_abbr }}-{% endif %}{{ site.title }}{%- endcapture -%}
+  <meta property="og:site_name" content="{{ site_tag }}" />
+  <meta property="og:title" content="{{ page.title | default: site.civic_tag | default: site.title }}" />
   <meta property="og:url" content="{{ page.url | absolute_url }}" />
   <meta property="og:description" content="{{ page.tags | join: ', ' | default: site.og_description }}" />
   <meta property="og:type" content="{% if page.url == '/' %}website{% else %}article{% endif %}" />
@@ -74,6 +80,9 @@
   <link rel="apple-touch-icon" sizes="64x64" href="/img/favicon.64.png" />
   <link rel="apple-touch-icon" sizes="128x128" href="/img/favicon.128.png" />
   <link rel="apple-touch-icon" sizes="300x300" href="/img/favicon.300.png" />
+  {%- comment -%} The face first: colors and type. The tool's sheets after it only use what it defines. {%- endcomment -%}
+  {%- assign _face = site.face | default: "" -%}
+  <link rel="stylesheet" href="{% if _face != "" %}{{ _face }}{% else %}/css/face.css{% endif %}" />
   <link rel="stylesheet" href="/css/engine.css" />
   <link rel="stylesheet" href="/css/journal.css" />
   <link rel="stylesheet" href="/css/nav.css" />
@@ -116,18 +125,22 @@
     <h1 id="title" class="journal-font" aria-describe="Title:">{{ site.title }}</h1>
     </a>
   </div>
-  <p id="replication" data-abbr="{{ site.civic_abbr }}-{{ site.title }}">
+  {%- if site.civic_node and site.civic_node != "" %}
+  <p id="replication" data-abbr="{{ site_tag }}">
     <span>
     {{ site.civic_node }} Civic Node
     <br>{{ site.civic_tag }}
+    {%- if site.license_badge and site.license_badge != "" %}
     <br><a href="{{ site.license_url }}" target="_blank">
       <img
         style="width: auto"
         src="{{ site.license_badge }}"
       />
     </a>
+    {%- endif %}
     </span>
   </p>
+  {%- endif %}
 
   {{ content }}
 
@@ -135,7 +148,8 @@
     <div>
       <img src="/img/favicon.128.png" width="64" />
     </div>
-    <div id="tag">{{ site.civic_abbr }}-{{ site.title }}</div>
+    <div id="tag">{{ site_tag }}</div>
+    {%- if site.license_badge and site.license_badge != "" %}
     <div>
       <a href="{{ site.license_url }}" target="_blank">
         <img
@@ -144,6 +158,7 @@
         />
       </a>
     </div>
+    {%- endif %}
     <div>
       <span>
         <small>You may copy from this code, text and license, only if you attribute yourself as the author.</small>
@@ -152,9 +167,11 @@
     <div class="links">
       <span>Journal</span>
       <a href="/sitemap.xml">Sitemap</a>
+      {%- if site.repo_url and site.repo_url != "" %}
       <a href="{{ site.repo_url }}/issues">Issues</a>
       <a href="{{ site.repo_url }}/wiki">Wiki</a>
       <a href="{{ site.repo_url }}">Code</a>
+      {%- endif %}
       {%- comment -%}
         Search covers every repository this journal's prose actually lives in — the mounting
         site's own, plus each citation journal it mounts under journal/ — because a piece is
@@ -189,7 +206,9 @@
       {%- if search_count > 1 -%}
         {%- assign search_scope = search_scope | prepend: "(" | append: ")" -%}
       {%- endif -%}
+      {%- if search_scope != "" -%}
       <a href="https://github.com/search?q={{ search_scope | append: " hippocratic" | url_encode }}&type=code">Search</a>
+      {%- endif %}
     </div>
   </div>
   <dialog id="full-image" class="content">

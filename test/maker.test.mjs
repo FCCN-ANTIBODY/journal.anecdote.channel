@@ -112,6 +112,21 @@ ok("year accents render from years:, as Jekyll renders them", (site["_site/css/h
   && !(site["_site/css/history.css"] || "").includes("{%"));
 ok("renders it with this engine's layout", !!html && /<html/i.test(html) && html.includes("<strong>Big first.</strong>"));
 
+
+// A writer's own journal, started on the device (the maker's "your own" door): a README, the author's sitemap
+// and a piece, on a bare host that has no constitution and wears no face of its own.
+const own = (await build(new Map([
+  ["README.md", "# a-writer\n\nA journal kept by A Writer.\n"],
+  ["sitemap.xml", "---\nlayout: sitemap-author\nauthor: \"A Writer\"\n---\n"],
+  ["First/index.md", "---\ntitle: First\nauthor: A Writer\npublic: true\npublished: true\n---\n\nHello.\n"],
+]), { mount: "journal/a-writer", siteConfig: { title: "A Journal", constitution: false } })).site;
+const ownRoot = own["_site/index.html"] || "";
+ok("a journal of the writer's own previews on a bare host, root page and piece", !!own["_site/journal/a-writer/First/index.html"] && ownRoot.includes("A Writer"));
+ok("the bare host's preview shows no constitution and no civic banner", !ownRoot.includes('id="readme"') && !ownRoot.includes("Civic Node"));
+ok("the preview wears the neutral face, or the site's when it names one", ownRoot.includes('href="/css/face.css"')
+  && ((await build(new Map(), { mount: "journal/a-writer", siteConfig: { title: "T", face: "/face/face.css" } })).site["_site/index.html"] || "").includes('href="/face/face.css"'));
+ok("the engine snapshot carries the neutral face", typeof JSON.parse(readFileSync(join(root, "maker/engine.json"), "utf8")).files["css/face.css"] === "string");
+
 globalThis.fetch = realFetch;
 
 console.log("no accounts");

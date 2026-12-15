@@ -41,6 +41,28 @@ The roles are not exclusive — a civic node self-hosting several publishes seve
 and that is the honest description of it. Nothing reads `journal.yml` to decide access; it is a
 statement of what a site is, not a permission, and a reader may disbelieve it.
 
+## The engine has no face of its own
+
+A journal's look is not the engine's. `css/face.css` is the engine's neutral face: the color variables in grays,
+and no typefaces behind the names `JournalFont` and `ArticleFont`, so the fallbacks the tool lists apply. The
+rest of `css/` is the tool (history, references, figures, media, the layouts' structure), and the git data it
+shows is part of the tool, not anyone's flourish. A site wears its own face by naming one stylesheet in `face:`
+in its `_config.yml`, at a path the site owns. The layouts link it **instead of** `css/face.css`, so a face is
+whole, never a patch. `css/face.css` lists what a face defines.
+
+What else a mounting site may supply, and what happens without it:
+
+| site-owned | without it |
+| --- | --- |
+| `face:` and its stylesheet | the neutral face |
+| `_includes/constitution/readme.md`, `license.md` | the root page shows neither section (`_plugins/site-owned.rb` sets `site.constitution`) |
+| `civic_node`, `civic_abbr`, `civic_tag`, `license_badge` | no civic banner, no badge; labels are the title alone |
+| `repo_url`, `repo_name` / `search_repos` | no Issues, Wiki, Code or Search links |
+| journals under `journal/` | the root page says nothing is written yet and points at `/maker/`, where a writer starts their own |
+
+This is what makes a bare host possible: a site with a `_config.yml` holding a title, a `NAME` and nothing else
+builds, and is ready to be written in (`test/bare-host.test.rb`).
+
 ## Where the truth is, in reading order
 
 1. **Demos before docs.** The constellation's capability index is the demo shelf in
