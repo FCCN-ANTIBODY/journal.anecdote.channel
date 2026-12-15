@@ -30,6 +30,8 @@ if ("serviceWorker" in navigator) {
 }
 const getJSON = async (u) => { try { const r = await fetch(new URL(u, import.meta.url), { cache: "no-cache" }); return r.ok ? await r.json() : null; } catch { return null; } };
 const siteConfig = (await getJSON("./site.json")) || {};
+// The site's face, if it wears one: the maker writes in the journal's own look (_config.yml `face:`).
+if (siteConfig.face) $("face").href = siteConfig.face;
 
 const store = await openStore("journal");
 const repo = store.repo;
@@ -286,11 +288,45 @@ async function take(j, onStep = () => {}, layer = {}) {
   await store.meta.set("origin", { cloned: null, from: j.repo, at: Date.now() });
   return oid;
 }
+// The other door: a journal of the writer's own, started here from nothing. Its repository is a journal's own
+// (pieces at its root, mounted at journal/<folder> for the preview), with a README and the author's sitemap, the
+// shape a cite- repository has. It has no remote and no canonical name: the writer gives it one, if ever, when
+// they carry it somewhere others can clone it.
+function ownFiles(name, author) {
+  return new Map([
+    ["README.md", `# ${name}\n\nA journal kept by ${author}. One folder per piece, \`index.md\` inside it, plain markdown:\nreadable here, on a phone, with no build and no site.\n`],
+    ["sitemap.xml", `---\nlayout: sitemap-author\nauthor: ${JSON.stringify(author)}\n---\n`],
+  ]);
+}
+$("own-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const author = $("own-author").value.trim(); if (!author) return;
+  const name = slugOf($("own-name").value.trim() || author).toLowerCase();
+  const out = $("own-result"); out.className = "mk-muted"; out.textContent = "starting…";
+  $("own-start").disabled = true;
+  try {
+    persist();
+    const dir = siteConfig.journal || "journal";
+    await begin({ name, path: `${dir}/${name}`, repo: null, branch: "main", prefix: "", author, title: siteConfig.title || name, own: true });
+    siteLayer = (await getJSON("./sources.json"))?.layer || siteLayer; await store.meta.set("layer", siteLayer);
+    working = ownFiles(name, author); gitlinks = []; committed = new Map();
+    const oid = await commit(`Start ${name}`);
+    await store.meta.set("origin", { cloned: null, from: null, own: true, at: Date.now() });
+    out.textContent = "building the preview…";
+    await rebuild(oid);
+    status(); show("pieces");
+  } catch (err) {
+    settings = null; await store.meta.del("settings");
+    out.className = "bad"; out.textContent = "Could not start it: " + err.message;
+    $("own-start").disabled = false;
+  }
+});
 async function startList() {
   const src = await getJSON("./sources.json");
   const box = $("start-journals"); box.innerHTML = "";
   const list = (src && src.journals) || [];
   $("start-none").hidden = list.length > 0;
+  $("start-journals").hidden = list.length === 0;
   for (const j of list) {
     const b = document.createElement("button"); b.className = "mk-primary";
     b.textContent = `Open ${j.name}`;
@@ -325,9 +361,12 @@ async function listKeep() {
   const head = repo.resolveHead();
   const made = head ? commitsSince(repo.objects, head, origin.cloned || null).length : 0;
   let total = 0; for (const o of repo.objects.values()) if (o.type === "commit") total++;
+  const when = origin.at ? new Date(origin.at).toLocaleDateString() : "";
   $("keep-where").textContent = origin.cloned
-    ? `Cloned from ${origin.from} at ${origin.cloned.slice(0, 7)}${origin.at ? ", " + new Date(origin.at).toLocaleDateString() : ""}. This browser holds ${total} commits of its history and is its origin now.`
-    : `Started here from the site's copy${origin.at ? " on " + new Date(origin.at).toLocaleDateString() : ""}. This browser holds all ${total} commits of it.`;
+    ? `Cloned from ${origin.from} at ${origin.cloned.slice(0, 7)}${when ? ", " + when : ""}. This browser holds ${total} commits of its history and is its origin now.`
+    : origin.own
+      ? `Your own journal, started on this device${when ? " on " + when : ""}. This browser holds all ${total} commits of it and is its only origin until you carry it somewhere.`
+      : `Started here from the site's copy${when ? " on " + when : ""}. This browser holds all ${total} commits of it.`;
   $("keep-made").textContent = made ? `${made} commit${made === 1 ? "" : "s"} made on this device${changed().length ? ", and unsaved edits (save first to include them)" : ""}.` : "Nothing made on this device yet.";
   $("keep-bundle").disabled = !made;
   const kept = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted().catch(() => false) : false;

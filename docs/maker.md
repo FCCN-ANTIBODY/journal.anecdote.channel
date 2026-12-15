@@ -7,9 +7,22 @@ journal's origin: no account, no token, and no connection needed. A site gets it
 site it was built for. The mounting site changes nothing, and each engine release reaches it on the site's next
 build.
 
+## Two doors
+
+The first screen offers two different things, and says which is which:
+
+- **Your own journal.** Start one from nothing on this device: a repository of the writer's own (a README, the
+  author's sitemap, then pieces at its root), mounted at `journal/<folder>` for the preview. It has no remote and
+  no name anyone else knows until the writer carries it somewhere others can clone it. No site has to publish a
+  journal for this door to work, so a bare host is ready to be written in.
+- **This site's journals.** What the site publishes, cloned once (below). Reading needs nothing. What the writer
+  makes here stays on the device until they carry it to the journal's keeper.
+
+The device holds one journal per site: whichever door the writer took first.
+
 ## What happens on the writer's device
 
-1. **Clone, once.** `/maker/sources.json` lists the site's journals. A journal with its own repository (a
+1. **Clone, once** (the site's door). `/maker/sources.json` lists the site's journals. A journal with its own repository (a
    submodule) has a pack beside it, `/maker/<name>.pack`, written by the site's build with real git: every
    commit and tree of its history and every text blob. The device reads that one same-origin file, resolves
    its deltas, checks every object id (git-enough's `unpack.mjs`), and keeps it all in IndexedDB. Binary blobs
@@ -44,7 +57,7 @@ editable here.
 | `maker/site.mjs` | the in-browser build (jekyll-enough plus this engine's filters) and the stage |
 | `maker/store.mjs` | IndexedDB: git objects, refs, settings |
 | `maker/clone.mjs` | the one-time clone from the site's pack, and the bundle that carries the device's commits |
-| `maker/site.json` | the site's own config, rendered by Jekyll so the preview uses the site's title and URLs |
+| `maker/site.json` | the site's own config, rendered by Jekyll so the preview uses the site's title, URLs, face and constitution |
 | `maker/engine.json` | this engine's layouts, includes and CSS as text. `bin/build.sh` rewrites it into `_site/` on every build. The committed copy serves local work, and `bin/maker-engine.mjs --check` keeps it current. |
 | `maker/vendor/` | git-enough (objects, repo, read, pack, unpack, inflate), jekyll-enough and markdown-more, copied by `bin/maker-vendor` with their commits in `PINS`. Never edit them here. |
 | `skel/maker-sw.js` | the service worker, at the site root because the preview has to own the journal's real paths. Only `/maker/` registers it. |
