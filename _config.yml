@@ -93,7 +93,6 @@ og_description: ""
 face: ""
 preferences:
   dark: false
-  year: "2026"
 
 # Origins a sealed exhibit may fetch its ciphertext from, space separated, added to connect-src.
 # A data-pile's static surface (manifest, chunks, disclosure bundle) may live on a Pages origin,
@@ -102,3 +101,15 @@ preferences:
 # consumer's host would be bending around a customer.
 #   exhibit_origins: "https://raw.githubusercontent.com https://pile.example"
 exhibit_origins: ""
+
+# Accent colors by year. A piece wears the color of its year; a page with no year of its own wears the latest
+# year that has begun when the site is built, at midnight in `years_tz_offset` (UTC unless set, e.g. "-07:00").
+# A year can be listed before it starts. A site's own `years:` replaces this list whole.
+years:
+  - year: 2025
+    accent: "#990049"
+    bright: "var(--io)"
+  - year: 2026
+    accent: "#007d99"
+    bright: "#007d99"
+    bright_dark: "#cdf7ff"

@@ -9,6 +9,12 @@ description: >-
   can never displace the known-good config. This is the engine-side mirror of
   advance-submodules, which rolls the content author submodules forward.
 
+inputs:
+  track:
+    description: The engine branch to advance to (see the build action's `track`).
+    required: false
+    default: 'main'
+
 runs:
   using: composite
   steps:
@@ -21,13 +27,16 @@ runs:
       with:
         try_latest: true
         engine: .journal-engine
+        track: ${{ inputs.track }}
 
     - name: Roll journal engine pin forward
       if: steps.build.outputs.build_mode == 'latest'
+      env:
+        TRACK: ${{ inputs.track }}
       run: |
         git config user.name "github-actions[bot]"
         git config user.email "github-actions[bot]@users.noreply.github.com"
-        git -C .journal-engine fetch origin main
+        git -C .journal-engine fetch origin "refs/heads/$TRACK" || git -C .journal-engine fetch origin main
         git -C .journal-engine checkout "${{ steps.build.outputs.build_sha }}"
         git diff --quiet .journal-engine || {
           git add .journal-engine

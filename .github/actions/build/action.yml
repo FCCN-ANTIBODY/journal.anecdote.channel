@@ -53,9 +53,15 @@ runs:
 
     - name: Fetch latest journal tip
       if: inputs.try_latest == 'true'
+      env:
+        TRACK: ${{ inputs.track }}
       run: |
-        git -C "$JOURNAL_ENGINE" fetch origin main
-        echo "JOURNAL_LATEST_SHA=$(git -C "$JOURNAL_ENGINE" rev-parse FETCH_HEAD)" >> $GITHUB_ENV
+        if git -C "$JOURNAL_ENGINE" fetch origin "refs/heads/$TRACK"; then
+          echo "JOURNAL_LATEST_SHA=$(git -C "$JOURNAL_ENGINE" rev-parse FETCH_HEAD)" >> $GITHUB_ENV
+        else
+          echo "::warning::engine branch '$TRACK' not found: holding the committed pin"
+          echo "JOURNAL_LATEST_SHA=$JOURNAL_LKG_SHA" >> $GITHUB_ENV
+        fi
       shell: bash
 
     - name: Advance journal to latest

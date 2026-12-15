@@ -19,6 +19,10 @@ does any cryptography:
 | `bin/pile-node.mjs` | shared | finding data-pile, the `ssh-keygen` signature seam, origins (`dir:`, `git:`, raw `https:`) |
 | `test/pile.test.mjs` | — | the pure half, and the three verbs end to end on real data-pile, age and ssh-keygen |
 
+A site serves `pile.yml`, `keys/` and every `core.json` on purpose. They are the journal's dated, signed claim of
+what it sealed, and the keys it has published. Why that is the point, and what a reader runs to check it:
+data-pile's [`docs/public-face.md`](https://github.com/FCCN-ANTIBODY/data-pile/blob/main/docs/public-face.md).
+
 ## The grid is the format's
 
 Every paragraph break cuts. Inside a paragraph, a cut falls at a word gap where a gear hash of the preceding bytes
