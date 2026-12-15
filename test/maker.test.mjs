@@ -108,6 +108,8 @@ const whole = (await build(new Map([["Momentary/index.md", "---\ntitle: Momentar
 ok("with the site's layer, the preview is the whole site", (whole["_site/about/index.html"] || "").includes("own page.")
   && (whole["_site/journal/writer/Momentary/index.html"] || "").includes("Write to the writer."));
 ok("renders the piece at its own URL", !!html);
+ok("year accents render from years:, as Jekyll renders them", (site["_site/css/history.css"] || "").includes("--accent-age-2026: #007d99;")
+  && !(site["_site/css/history.css"] || "").includes("{%"));
 ok("renders it with this engine's layout", !!html && /<html/i.test(html) && html.includes("<strong>Big first.</strong>"));
 
 globalThis.fetch = realFetch;

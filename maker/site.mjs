@@ -9,6 +9,7 @@
 // the maker's preview frame from it, and only that frame: the live site stays the live site.
 import { buildSite } from "./vendor/jekyll-enough/build.mjs";
 import { parse as parseYaml } from "./vendor/jekyll-enough/yaml.mjs";
+import { render as renderLiquid } from "./vendor/jekyll-enough/liquid.mjs";
 import { render as markdownMore } from "./vendor/press/markdown-more.mjs";
 import { filesAt } from "./vendor/git-enough/read.mjs";
 
@@ -78,7 +79,13 @@ export async function build(files, { mount = "journal/writer", siteConfig = {}, 
   for (const k of ["_includes/constitution/readme.md", "_includes/constitution/license.md"]) tree[k] ??= "";
   const gaps = [];
   const t0 = performance.now();
-  const site = buildSite(tree, { parseYaml: (t) => (t === "\0layered" ? config : parseYaml(t)), filters, lenient: true, gaps, renderMarkdown, time: new Date().toISOString() });
+  const time = new Date().toISOString();
+  const site = buildSite(tree, { parseYaml: (t) => (t === "\0layered" ? config : parseYaml(t)), filters, lenient: true, gaps, renderMarkdown, time });
+  // A stylesheet with front matter is a template to Jekyll (css/history.css reads `years:`); jekyll-enough copies it.
+  for (const [k, v] of Object.entries(eng.files)) {
+    const fm = /^---\r?\n(?:[\s\S]*?\r?\n)?---\r?\n?/.exec(v);
+    if (k.endsWith(".css") && fm) site["_site/" + k] = renderLiquid(v.slice(fm[0].length), { site: { ...config, time } }, { filters, lenient: true });
+  }
   for (const [k, v] of Object.entries(binary)) site["_site/" + k] = v;
   return { site, gaps: [...new Set(gaps)], ms: Math.round(performance.now() - t0) };
 }

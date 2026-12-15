@@ -1,14 +1,19 @@
+---
+---
 :root {
-  --accent-age-2025: #990049;
-  --accent-age-2025-bright: var(--io);
-  --accent-age-2026: #007d99;
-  --accent-age-2026-bright: #007d99;
+{%- for y in site.years %}
+  --accent-age-{{ y.year }}: {{ y.accent }};
+  --accent-age-{{ y.year }}-bright: {{ y.bright | default: y.accent }};
+{%- endfor %}
 }
 :root[data-dark="true"] {
-  --accent-age-2026-bright: #cdf7ff;
+{%- for y in site.years %}{% if y.bright_dark %}
+  --accent-age-{{ y.year }}-bright: {{ y.bright_dark }};
+{%- endif %}{% endfor %}
 }
-[data-year="2025"] { --accent-age: var(--accent-age-2025); --accent-age-bright: var(--accent-age-2025-bright); }
-[data-year="2026"] { --accent-age: var(--accent-age-2026); --accent-age-bright: var(--accent-age-2026-bright); }
+{%- for y in site.years %}
+[data-year="{{ y.year }}"] { --accent-age: var(--accent-age-{{ y.year }}); --accent-age-bright: var(--accent-age-{{ y.year }}-bright); }
+{%- endfor %}
 
 [data-year]:not(hr,h1,h2,h3,h4,h5,h6) { background-color: var(--accent-age); }
 hr[data-year] { filter: drop-shadow(0 .3em 0 var(--accent-age)); }
