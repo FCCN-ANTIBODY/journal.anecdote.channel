@@ -1,3 +1,9 @@
+---
+# Rendered by Jekyll, so the keys a launch ring reads come from the site's own config. The front matter is
+# stripped from what is served; what a reader fetches is plain YAML.
+layout: null
+sitemap: false
+---
 # Public identity of THIS site acting as a Journal — the role's self-declaration, in the same
 # shape and the same place as a node's atlas.yml, tell.yml and antidote.yml. Public face; no
 # secrets.
@@ -38,3 +44,27 @@ name: ""
 # Where the prose lives, relative to the site root. The engine's contract is disk path == URL
 # path, so this is both.
 content: journal/
+
+# ---- For a launch ring (docs/ring.md) ---------------------------------------------------------------------
+# A ring is a page on another site that frames this journal and hands it a face. It reads this file first,
+# here or at its mirror /.well-known/journal.yml (written by bin/build.sh). This file is the artifact; the
+# .well-known path is only one place it is served.
+
+# What this journal is for. `face`: one journal, ready to be read or written. `sheaf`: a scratchpad intake,
+# where loose material is kept before it is worth a journal of its own. Set by `posture:` in _config.yml.
+posture: {{ site.posture | default: "face" | jsonify }}
+
+# The path a ring frames. Every page of the journal answers framed; this is where to start.
+frame: "/"
+
+face:
+  # The stylesheet this site wears when visited directly. A ring's face replaces it, never patches it.
+  wears: {% assign _face = site.face | default: "" %}{% if _face != "" %}{{ _face | jsonify }}{% else %}"/css/face.css"{% endif %}
+  # How a face gets in: post {type: "ring-init"} with a MessageChannel port to the frame after it says
+  # {type: "engine-ready"}, then send {type: "face", css} down the port. Nothing else is accepted.
+  accepts: port
+
+# The policy every page enforces, framed or not. A face's url() reaches only what this allows, which is why
+# a ring needs no trust to hand one in: fonts and images it names must come from here (font-src falls back
+# to default-src 'self').
+csp: "{% include csp.html %}"

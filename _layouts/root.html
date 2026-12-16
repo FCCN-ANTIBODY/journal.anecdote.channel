@@ -24,8 +24,8 @@
     Not added on speculation: `img-src blob:` would be needed the day an image exhibit
     reassembles tiles into an <img> or a canvas. There is no such exhibit, so it is not granted.
   {%- endcomment -%}
-  {%- assign _origins = site.exhibit_origins | default: "" -%}
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; img-src 'self' https://img.shields.io; media-src 'self' blob:; connect-src 'self'{% if _origins != "" %} {{ _origins }}{% endif %}; frame-src 'self' https://www.youtube-nocookie.com https://www.udio.com" />
+  {%- comment -%} One policy, in one place: journal.yml declares the same string to a ring (docs/ring.md). {%- endcomment -%}
+  <meta http-equiv="Content-Security-Policy" content="{% include csp.html %}" />
   <meta name="viewport" content="width=device-width" />
   <meta http-equiv="X-UA-Compatible" content="ie=edge" />
 
@@ -82,7 +82,8 @@
   <link rel="apple-touch-icon" sizes="300x300" href="/img/favicon.300.png" />
   {%- comment -%} The face first: colors and type. The tool's sheets after it only use what it defines. {%- endcomment -%}
   {%- assign _face = site.face | default: "" -%}
-  <link rel="stylesheet" href="{% if _face != "" %}{{ _face }}{% else %}/css/face.css{% endif %}" />
+  {%- comment -%} id="face": a launch ring's face replaces this one in a frame (js/frame.js, docs/ring.md). {%- endcomment -%}
+  <link rel="stylesheet" id="face" href="{% if _face != "" %}{{ _face }}{% else %}/css/face.css{% endif %}" />
   <link rel="stylesheet" href="/css/engine.css" />
   <link rel="stylesheet" href="/css/journal.css" />
   <link rel="stylesheet" href="/css/nav.css" />
@@ -97,6 +98,7 @@
   <script src="/js/nav.js"></script>
   <script src="/js/dialog.js"></script>
   <script src="/js/sealed-audio.js"></script>
+  <script src="/js/frame.js"></script>
   {%- comment -%}
     DATA, not code. This was an executable inline <script>, which is why script-src had to carry
     'unsafe-inline' — and 'unsafe-inline' cannot distinguish this block from a <script> a

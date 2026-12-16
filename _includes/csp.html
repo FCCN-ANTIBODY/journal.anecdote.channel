@@ -1,0 +1,2 @@
+{%- assign _origins = site.exhibit_origins | default: "" -%}
+default-src 'self'; script-src 'self'; img-src 'self' https://img.shields.io; media-src 'self' blob:; connect-src 'self'{% if _origins != "" %} {{ _origins }}{% endif %}; frame-src 'self' https://www.youtube-nocookie.com https://www.udio.com

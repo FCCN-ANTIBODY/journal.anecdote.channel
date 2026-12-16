@@ -91,6 +91,10 @@ og_description: ""
 # this site's origin (font-src 'self'): the engine's fonts/ shelf, or the site's own files.
 #   face: /face/face.css
 face: ""
+
+# What this journal is for, declared to a launch ring in journal.yml (docs/ring.md): `face`, one journal ready
+# to be read or written, or `sheaf`, a scratchpad intake for material not yet worth a journal of its own.
+posture: face
 preferences:
   dark: false
 

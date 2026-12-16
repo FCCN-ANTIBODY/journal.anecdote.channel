@@ -15,3 +15,12 @@ node "$eng/bin/maker-engine.mjs" --out _site/maker/engine.json || echo "maker-en
 # The maker's starting point: each mounted journal's text and where its repository is (docs/maker.md).
 # Never fails the build: a site without it still builds, and the maker says it has nothing to start from.
 node "$eng/bin/maker-sources.mjs" --site . --out _site/maker/sources.json || echo "maker-sources: skipped" >&2
+
+# The journal's declaration says which engine commit built it, and is mirrored at /.well-known/journal.yml, the
+# first place a launch ring looks (docs/ring.md). A site that shadows journal.yml gets both too.
+if [ -f _site/journal.yml ]; then
+  if head=$(git -C "$eng" rev-parse HEAD 2>/dev/null); then
+    printf '\n# The engine commit this build used.\nengine_commit: "%s"\n' "$head" >> _site/journal.yml
+  fi
+  mkdir -p _site/.well-known && cp _site/journal.yml _site/.well-known/journal.yml
+fi

@@ -1,0 +1,33 @@
+/* An example face. Replace it with your own: the color variables the engine's css/face.css lists, light and
+   dark, and, if you like, JournalFont and ArticleFont. Fonts and images must come from the engine's origin,
+   because the engine's policy is what a face lives under (its fonts/ shelf is there for that). */
+:root {
+  --bg1: oklch(0.95 0.02 80);
+  --bg2: oklch(0.98 0.015 80);
+  --io: oklch(0.45 0.15 30);
+  --fg1: oklch(0.25 0.01 60);
+  --fg2: oklch(0.18 0.01 60);
+  --fg-inverse: oklch(0.96 0.01 80);
+  --sh: oklch(0.88 0.03 80);
+  --stroke: oklch(0.92 0.02 80);
+  --shade-hard: oklch(0.95 0.02 80 / 0.95);
+  --shade: oklch(0.9 0.02 80 / 28%);
+  --border: oklch(1 0 0 / 25%);
+  --accent: oklch(0.45 0.15 30);
+  --accent-fg: oklch(0.97 0.01 80);
+  --accent-sh: #00000060;
+}
+:root[data-dark="true"] {
+  --bg1: oklch(0.22 0.02 60);
+  --bg2: oklch(0.27 0.03 50);
+  --io: oklch(0.8 0.1 40);
+  --fg1: oklch(0.9 0.01 80);
+  --fg2: oklch(0.93 0.01 80);
+  --fg-inverse: oklch(0.15 0 0);
+  --sh: oklch(0.17 0.01 60);
+  --stroke: oklch(0.27 0.01 60);
+  --shade-hard: oklch(0.24 0.02 60 / 95%);
+  --shade: oklch(0.24 0.02 60 / 25%);
+  --border: oklch(0 0 0 / 25%);
+}
+@font-face { font-family: JournalFont; src: url("/fonts/playfair-display.regular.ttf") format("truetype"); font-display: swap; }

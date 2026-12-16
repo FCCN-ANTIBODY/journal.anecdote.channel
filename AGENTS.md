@@ -63,6 +63,15 @@ What else a mounting site may supply, and what happens without it:
 This is what makes a bare host possible: a site with a `_config.yml` holding a title, a `NAME` and nothing else
 builds, and is ready to be written in (`test/bare-host.test.rb`).
 
+## A journal can be worn from another site
+
+A site does not have to build this engine to have a journal. A **launch ring** (`ring/`, `docs/ring.md`) is one
+page on its own domain that frames an engine site and hands each page its face over a `MessageChannel` port.
+Every page answers framed (`js/frame.js`): it says when it is ready, adopts the face as a constructed stylesheet
+in place of the one it wears, and its own policy decides what that face can reach. `journal.yml` tells a ring
+what it is framing (`posture`, `frame`, `face`, `csp`, `engine_commit`) and `bin/build.sh` mirrors it at
+`/.well-known/journal.yml`. The CSP lives once, in `_includes/csp.html`, for the layout and the declaration.
+
 ## Where the truth is, in reading order
 
 1. **Demos before docs.** The constellation's capability index is the demo shelf in

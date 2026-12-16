@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<!-- A launch ring (docs/ring.md): this site's journal, worn over a shared journal engine. Copy this folder to
+     your site's root, set the two metas, put your face at /face.css, and name the engine in the policy below. -->
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; frame-src https://journal.anecdote.channel; connect-src 'self' https://journal.anecdote.channel">
+  <meta name="journal-engine" content="https://journal.anecdote.channel">
+  <meta name="journal-face" content="/face.css">
+  <title>journal</title>
+  <link rel="stylesheet" href="ring.css">
+  <script type="module" src="ring.mjs"></script>
+</head>
+<body>
+  <p id="ring-status" role="status"></p>
+</body>
+</html>
