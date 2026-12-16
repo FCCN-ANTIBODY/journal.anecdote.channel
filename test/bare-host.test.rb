@@ -7,6 +7,7 @@
 require "tmpdir"
 require "fileutils"
 require "open3"
+Encoding.default_external = Encoding::UTF_8
 
 $pass = 0; $fail = 0
 def ok(name)
@@ -45,12 +46,21 @@ Dir.mktmpdir do |tmp|
   ok("its labels are its title alone") { index.include?('content="A Journal"') && index.include?('<div id="tag">A Journal</div>') }
   ok("it links no repository it does not have") { !index.include?("/issues") && !index.include?("github.com/search") }
   ok("it wears the engine's neutral face") { index.include?('href="/css/face.css"') && File.exist?(File.join(bare, "_site/css/face.css")) }
+  decl = File.read(File.join(bare, "_site/.well-known/journal.yml")) rescue ""
+  ok("the declaration is mirrored at /.well-known/") { decl == (File.read(File.join(bare, "_site/journal.yml")) rescue nil) && decl.include?("role: journal") }
+  ok("it declares a posture, the frame and the face it wears") { decl.include?('posture: "face"') && decl.include?('frame: "/"') && decl.include?('wears: "/css/face.css"') && decl.include?("accepts: port") }
+  meta = index[/http-equiv="Content-Security-Policy" content="([^"]*)"/, 1]
+  ok("it declares the very policy its pages enforce") { meta && !meta.empty? && decl.include?(%(csp: "#{meta.gsub("&#39;", "'")}")) }
+  ok("it names the engine commit that built it") { decl =~ /^engine_commit: "[0-9a-f]{40}"$/ }
+  ok("no front matter is served") { !decl.start_with?("---") && !decl.include?("layout: null") }
+  ok("every page answers a ring: frame.js, and its face is the one a ring replaces") { index.include?('src="/js/frame.js"') && index.include?('id="face"') }
   ok("the maker has nothing to clone and says so") { (File.read(File.join(bare, "_site/maker/sources.json")) rescue "").include?('"journals":[]') }
 
   civic = File.join(tmp, "civic")
   site(civic, <<~YML, {
     title: NODE
     face: /face/face.css
+    posture: sheaf
     civic_node: Somewhere
     civic_abbr: SN
     civic_tag: For replication
@@ -73,6 +83,8 @@ Dir.mktmpdir do |tmp|
   ok("it wears its own face instead of the neutral one") { index.include?('href="/face/face.css"') && !index.include?('href="/css/face.css"') }
   ok("its face is served") { File.exist?(File.join(civic, "_site/face/face.css")) }
   ok("it has no empty-journal notice") { !index.include?('id="empty"') }
+  cdecl = File.read(File.join(civic, "_site/.well-known/journal.yml")) rescue ""
+  ok("its declaration names its own face and its posture") { cdecl.include?('wears: "/face/face.css"') && cdecl.include?('posture: "sheaf"') }
   ok("the maker learns the face and the constitution") { (s = File.read(File.join(civic, "_site/maker/site.json")) rescue "") && s.include?('"face": "/face/face.css"') && s.include?('"constitution": true') }
 end
 
