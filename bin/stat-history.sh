@@ -31,6 +31,7 @@ for chunk in raw.split(sentinel):
     header, _, body = chunk.partition("\n")
     try: sha, iso, week = header.strip().split(" ", 3)
     except ValueError: continue
+    if iso[:4] > week[:4]: week = iso[:4] + "-W0"   # January days before week 1
 
     adds = sum(blen(m.group(1)) for m in ADD.finditer(body))
     dels = sum(blen(m.group(1)) for m in DEL.finditer(body))

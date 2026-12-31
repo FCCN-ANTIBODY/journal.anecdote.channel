@@ -1,0 +1,4 @@
+{%- comment -%} A date's week. January days before week 1 are the new year's week 0, as in bin/stat-history.sh. {%- endcomment -%}
+{%- assign _year = include.date | date: '%Y' | plus: 0 -%}
+{%- assign _week_year = include.date | date: '%G' | plus: 0 -%}
+{%- if _week_year < _year -%}{{ _year }}-W0{%- else -%}{{ include.date | date: '%G-W%V' }}{%- endif -%}
