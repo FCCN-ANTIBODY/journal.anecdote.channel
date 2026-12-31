@@ -60,7 +60,7 @@
   {% for t in page.tags -%}
   <meta property="article:tag" content="{{ t }}">
   {% endfor %}
-  {%- assign _year = page.date | date: '%G' | append: "" -%}
+  {%- assign _year = page.date | date: '%Y' | append: "" -%}
   {%- assign _now = site.time | date: '%s' | plus: 0 -%}
   {%- assign _tz = site.years_tz_offset | default: "Z" -%}
   {%- assign _current = 0 -%}
