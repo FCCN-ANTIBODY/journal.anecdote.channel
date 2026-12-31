@@ -110,6 +110,9 @@ ok("with the site's layer, the preview is the whole site", (whole["_site/about/i
 ok("renders the piece at its own URL", !!html);
 ok("year accents render from years:, as Jekyll renders them", (site["_site/css/history.css"] || "").includes("--accent-age-2026: #007d99;")
   && !(site["_site/css/history.css"] || "").includes("{%"));
+const newYear = (await build(new Map([["Day/index.md", "---\ntitle: Day\nauthor: Writer\ndate: 2027-01-01\n---\n\nHi.\n"]]),
+  { mount: "journal/writer", siteConfig: { title: "Test" } })).site["_site/journal/writer/Day/index.html"] || "";
+ok("a date before week 1 previews as week 0", newYear.includes(">2027-W0: January 1<") && newYear.includes('<code class="date" data-year="2027">'));
 ok("renders it with this engine's layout", !!html && /<html/i.test(html) && html.includes("<strong>Big first.</strong>"));
 
 

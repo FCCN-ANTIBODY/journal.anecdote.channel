@@ -60,8 +60,8 @@ contact/{{ page.author | slugify }}.md
   {% include tags.html piece=page %}
   {% include duration.html piece=page_rendered %}
   {% include indexed.html %}
-  <code class="date" data-year="{{ page.date | date: '%G' }}">
-    <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%G-W%V: %B %-d" }}</time>
+  <code class="date" data-year="{{ page.date | date: '%Y' }}">
+    <time datetime="{{ page.date | date_to_xmlschema }}">{% include week.html date=page.date %}: {{ page.date | date: "%B %-d" }}</time>
   </code>
   {% include change-stack.html piece=page %}
 </div>
