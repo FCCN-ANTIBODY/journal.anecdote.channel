@@ -2,7 +2,7 @@
   {% include change-stack.html piece=include.piece %}
 
   <div>
-    <h3 class="journal-font" data-year="{{ include.piece.date | date: '%G' }}">
+    <h3 class="journal-font" data-year="{{ include.piece.date | date: '%Y' }}">
       <a href="{{ include.piece.url }}">{{ include.piece.title }}</a>
     </h3>
     <aside>
