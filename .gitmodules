@@ -1,3 +1,8 @@
 [submodule ".advocate-engine"]
 	path = .advocate-engine
 	url = https://github.com/FCCN-ANTIBODY/advocate.anecdote.channel
+[submodule "notes"]
+	path = notes
+	url = https://github.com/DiscoveryWritten/notes
+	branch = journal.anecdote.channel
+	update = none

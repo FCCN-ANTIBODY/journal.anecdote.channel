@@ -65,7 +65,7 @@ builds, and is ready to be written in (`test/bare-host.test.rb`).
 
 ## A journal can be worn from another site
 
-A site does not have to build this engine to have a journal. A **launch ring** (`ring/`, `docs/ring.md`) is one
+A site does not have to build this engine to have a journal. A **launch ring** (`ring/`, `notes/journal.anecdote.channel/study/ring.md`) is one
 page on its own domain that frames an engine site and hands each page its face over a `MessageChannel` port.
 Every page answers framed (`js/frame.js`): it says when it is ready, adopts the face as a constructed stylesheet
 in place of the one it wears, and its own policy decides what that face can reach. `journal.yml` tells a ring
@@ -129,11 +129,11 @@ deepen reliance on them.
 (internal-url data keys, soft link-downgrade), `_plugins/piece-citation.rb` (`{% raw_include %}`),
 `bin/pile-graduate.mjs` / `pile-publish.mjs` / `pile-splash.mjs` + `bin/pile-core.mjs` (a journal's text
 sealed in its own data pile, disclosed by `core.json`, rebuilt and proven at build time; the crypto is data-pile's,
-mounted at `.pile-engine/`; see `docs/pile.md`),
+mounted at `.pile-engine/`; see `notes/journal.anecdote.channel/study/pile.md`),
 `maker/` + `skel/maker-sw.js` + `bin/maker-sources.mjs` / `maker-engine.mjs` / `maker-vendor` (the offline
 journal maker every mounting site serves at `/maker/`: write, preview with this engine's layouts through
 jekyll-enough, on a clone of the journal's repository that makes the writer's device its origin, with no
-account; see `docs/maker.md`),
+account; see `notes/journal.anecdote.channel/study/maker.md`),
 `bin/build-intermediates` (the portable form of what a journal has cut — arrangement and
 recorded pins, never prose), and the composite actions `build` (with `try_latest` +
 last-known-good fallback), `build-intermediates`, `advance-engine`, `advance-submodules`,
@@ -153,16 +153,12 @@ A carried piece keeps its tags. `{% include cite.html %}`, `figure.html` and the
 `_includes/` are how a piece written for this engine cites, shows and links; stripping or
 refusing them would hand upward a letter that is not the one that ran. It used to be refused
 at this step, and the first real citation to arrive with a citation block in it was refused.
-## Working notes
 
-Studies, findings and scratch code for this project go in the private notes repo,
-[DiscoveryWritten/notes](https://github.com/DiscoveryWritten/notes), on its `journal.anecdote.channel` branch. They do not go in
-this repo, on notes' `main`, or on any other branch there. Follow `CONVENTIONS.md` at the root of that branch.
-In short:
+## Notes, at `notes/`
 
-- Notes about this repo go in `journal.anecdote.channel/` there: `journal.anecdote.channel/study/` for writing, `journal.anecdote.channel/lab/` for scratch code.
-- Notes about another repo go in a root folder named after that repo, on the same `journal.anecdote.channel` branch.
-- If you have to push a `claude/...` branch, open its pull request with base `journal.anecdote.channel`, never `main` and never
-  another `claude/...` branch.
-- If you cannot reach DiscoveryWritten/notes, say so and keep the notes in your reply. Do not start another
-  notes branch.
+Design notes, research, plans and experiments go in `notes/`, not in this repo. It is the private
+[DiscoveryWritten/notes](https://github.com/DiscoveryWritten/notes) on its `journal.anecdote.channel` branch; follow its
+`CONVENTIONS.md`. Fill it with `git submodule update --init --checkout notes`, then switch to a branch before
+you write. `update = none` keeps CI, and anyone who mounts this repo, from trying to fetch it.
+
+A comment or a data file here that names `docs/x.md` means the file of that name in `notes/journal.anecdote.channel/study/`.
