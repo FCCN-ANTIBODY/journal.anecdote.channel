@@ -1,9 +1,4 @@
-// bin/pile-node.mjs — the node-side seams the pile tools share: finding data-pile, verifying a head signature
-// with ssh-keygen, and reading (ref, path) addresses from whichever origin the reader chose.
-//
-// data-pile is MOUNTED, not copied: a journal that keeps its text in a pile carries data-pile at .pile-engine/
-// (data-pile's own engine posture), or names it with --pile-engine / $PILE_ENGINE. Nothing here re-implements
-// what data-pile does; it imports bin/feed-open.mjs and runs bin/drop-pack.
+// the node-side seams the pile tools share.
 import { spawn, spawnSync, execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -35,8 +30,7 @@ export async function pileEngine(dir, site = ".") {
   return { root, dropPack, ...lib };
 }
 
-// keys/drop.signers is an ssh allowed_signers file (principal "drop"). ssh-keygen does the verifying, the way
-// data-pile's bin/verify does; the fingerprint is what pile.yml's `signer:` must name.
+// keys/drop.signers is an ssh allowed_signers file (principal "drop").
 export function sshVerifier(signersText) {
   const line = signersText.trim().split("\n").find((l) => l && !l.startsWith("#"));
   if (!line) throw new Error("keys/drop.signers names no signer");
@@ -57,10 +51,6 @@ export function sshVerifier(signersText) {
 }
 
 // ---- origins: (ref, path) -> bytes or null -----------------------------------------------------------------
-//   dir:PATH                    a checkout. Only the ref you name with --ref (default main) is readable: it is
-//                               the working tree, as a build sees it.
-//   git:GITDIR                  any ref of a local repository, through one `git cat-file --batch`.
-//   https://raw.githubusercontent.com (or any server with its URL shapes): <origin>/<repo>/refs/heads/<ref>/<path>
 export function openOrigin(origin, { repo, mainRef = "main" } = {}) {
   if (origin.startsWith("dir:")) {
     const root = resolve(origin.slice(4));
@@ -114,7 +104,6 @@ export function openOrigin(origin, { repo, mainRef = "main" } = {}) {
 }
 
 // A fixed-size pool, because the naive builder (every resource, nothing prepared) still has to be a polite one.
-// The counts it keeps are part of the report: the request trace is itself something a reader can see.
 export function pool(get, concurrency = 16) {
   const stats = { requests: 0, bytes: 0, byKind: {} };
   let active = 0; const waiting = [];

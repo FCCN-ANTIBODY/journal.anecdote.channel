@@ -301,11 +301,7 @@ code {
   /* border-top: 2px solid oklch(71.583% 0.04787 313.133 / 25%); */
   /* background-color: oklch(71.583% 0.04787 313.133 / 65%); */
 }
-/* :root[data-dark="true"] .links {
-  border-bottom: 2px solid oklch(0.3526 0.0414 241.4);
-  border-top: 2px solid oklch(0.3526 0.0414 241.4 / 25%);
-  background-color: oklch(0.3526 0.0414 241.4 / 83.53%);
-} */
+/* The dark links once had their own borders and background. */
 
 .links > div {
   display: flex;

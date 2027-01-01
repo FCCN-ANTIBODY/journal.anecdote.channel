@@ -39,10 +39,7 @@ const PREFERENCES = (() => {
   })
 })();
 
-// Init and wiring used to live in an inline <script> and an inline onchange= in root.html,
-// which is what forced script-src 'unsafe-inline'. They are here now so the policy can refuse
-// inline script outright — the layout ships the DEFAULTS as application/json and none of the
-// behaviour. Nothing about the preference model changed.
+// Init and wiring used to live in an inline <script> and an inline onchange= in root.html.
 document.addEventListener('DOMContentLoaded', () => {
   const button = document.getElementById("preferences-toggle");
   const form = document.getElementById("preferences");

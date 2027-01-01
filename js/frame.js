@@ -1,14 +1,4 @@
-// frame.js: the engine's half of the launch ring (docs/ring.md).
-//
-// Visited directly, this does nothing. Framed, it tells the page that framed it that a journal page is ready
-// (on every page load, so a ring can follow the reader as they move through the journal), and accepts a FACE
-// down a MessageChannel port that the ring hands it: one stylesheet of text, adopted as a constructed sheet.
-//
-// That is the only way a face gets in, and it is safe for the engine to take from anyone. A constructed sheet
-// is neither inline style nor a fetched stylesheet, so this page's style-src 'self' stays as it is; and the
-// page's own policy (default-src 'self', img-src, font-src) still governs every url() the face names, so a face
-// can restyle the journal and reach nothing. Verify-from-anyone, applied to style: a ring needs no trust to give
-// a look, and the engine needs none to take one. @import is ignored in a constructed sheet, by the platform.
+// the engine's half of the launch ring (docs/ring.md).
 (function () {
   "use strict";
   if (window.top === window || !window.parent || typeof CSSStyleSheet !== "function" || !("adoptedStyleSheets" in document)) return;
@@ -19,8 +9,7 @@
   function wear(css) {
     var sheet = new CSSStyleSheet();
     sheet.replaceSync(css);
-    // The ring's face replaces the one this page wears (the site's, or the engine's neutral one): a face is
-    // whole, never a patch over another.
+    // The ring's face replaces the one this page wears (the site's, or the engine's neutral one).
     var own = document.getElementById("face");
     if (own) own.disabled = true;
     document.adoptedStyleSheets = document.adoptedStyleSheets.filter(function (s) { return s !== adopted; }).concat([sheet]);

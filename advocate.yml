@@ -1,8 +1,4 @@
-# advocate.yml — who speaks for this repository's continuance.
-#
-# This engine is a VENDOR DEPENDENCY. It ships no content and has no site of its own; it is
-# mounted, pinned, and built by people who did not write it. That is the whole situation the
-# advocate below is arranged around.
+# who speaks for this repository's continuance.
 
 version: 1
 

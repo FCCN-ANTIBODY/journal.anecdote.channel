@@ -1,31 +1,6 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
-#
-# media-chunk — cut a recording into independently-playable chunks and describe them.
-#
-#   bin/media-chunk <media-file> --out <dir> [--seconds N] [--no-verify] [--dry-run]
-#
-# This is the ONE tool in the constellation that knows what audio is. It does no
-# cryptography: it emits an init segment, N ordered chunk files, and a media.map/v1
-# describing them. Sealing those files is data-pile's job (bin/drop-pack), and binding
-# them to a piece is the exhibit's. Keeping the three apart is why data-pile stays
-# vendorless — ffmpeg is a heavy dependency for a template people fork, and it belongs
-# with the publisher, not with the tank.
-#
-# WHY CHUNKS AT ALL: a piece may want to feature a passage of a recording it will not
-# publish whole. Chunks are what disclosure operates on — each becomes one data-pile
-# drop block under its own key, so revealing a quote reveals nothing on either side of it.
-#
-# LOSSLESS OR NOTHING. Segmentation is a re-CONTAINERING (`-c:a copy`), never a
-# re-encode: the AAC packets in the chunks are the phone's own bytes. That is the claim
-# the whole exhibit rests on — an excerpt is not an edit, it is fewer of the same bytes —
-# so it is VERIFIED by default (reassemble, compare the decoded packet hash to the
-# source) and the tool refuses rather than emitting something it cannot stand behind.
-#
-# THE SEGMENTER IS A SEAM. `--segmenter` swaps the default ffmpeg shell-out for anything
-# answering the same contract, so the offline origin can supply a WASM ffmpeg (or a
-# pre-cut directory) without touching the planner. The pure core (MediaChunk.plan) does
-# no I/O and no shelling out, and is what test/ drives.
+# cut a recording into independently-playable chunks and describe them.
 
 require "json"
 require "digest"
@@ -37,11 +12,6 @@ module MediaChunk
   SCHEMA = "media.map/v1"
 
   # ---- the pure core ------------------------------------------------------
-  # segments: [{ "file" =>, "bytes" =>, "duration" => }] in playback order, init EXCLUDED.
-  # Returns a media.map/v1 Hash. No filesystem, no clock, no ffmpeg.
-  # lossless: true only when the reassembly was actually CHECKED. The map is the artifact that
-  # travels with the exhibit, so it must never assert a property nobody verified — "unverified"
-  # is a claim a reader can act on; a false "true" is not.
   def plan(segments:, init:, source:, target: nil, tool: nil, lossless: "unverified")
     raise ArgumentError, "no segments" if segments.nil? || segments.empty?
     raise ArgumentError, "no init segment" if init.nil? || init["file"].to_s.empty?
@@ -60,15 +30,13 @@ module MediaChunk
     { "schema" => SCHEMA,
       "source" => source,
       "chunking" => { "target_seconds" => target, "tool" => tool, "lossless" => lossless }.compact,
-      # The init segment is a hard dependency: a chunk without it will not parse at all
-      # ("trun track id unknown, no tfhd was found"), so it is disclosed with every excerpt.
+      # The init segment is a hard dependency: a chunk without it will not parse at all.
       "init" => { "file" => init["file"].to_s, "bytes" => Integer(init["bytes"]) },
       "chunks" => chunks,
       "duration" => round3(at) }
   end
 
-  # Which chunk indexes cover [from, to) seconds. Half-open, and a chunk counts if it
-  # overlaps at all — a quote that starts mid-chunk needs that chunk in full.
+  # Which chunk indexes cover [from, to) seconds.
   def covering(map, from, to)
     map["chunks"].select { |c| c["start"] < to && (c["start"] + c["duration"]) > from }
                  .map { |c| c["index"] }
@@ -90,8 +58,7 @@ module MediaChunk
     read_playlist(File.join(outdir, "index.m3u8"), outdir)
   end
 
-  # Read durations from the playlist ffmpeg just wrote rather than re-probing each file:
-  # EXTINF is the segmenter's own account of what it cut, so the map cannot drift from it.
+  # Read durations from the playlist ffmpeg just wrote rather than re-probing each file.
   def read_playlist(playlist, outdir)
     segs = []
     pending = nil
@@ -107,8 +74,7 @@ module MediaChunk
     segs
   end
 
-  # The claim, checked: reassembling every chunk must reproduce the source's decoded
-  # packet stream exactly. If this does not hold, the chunks are an edit and must not ship.
+  # The claim, checked: reassembling every chunk must reproduce the source's decoded packet stream exactly.
   def packet_md5(input, extra = [])
     out = `ffmpeg -v error #{extra.map { |a| Shellwords.escape(a) }.join(" ")} -i #{Shellwords.escape(input)} -c:a copy -f md5 - 2>/dev/null`
     out[/MD5=([0-9a-f]+)/, 1]
@@ -146,8 +112,7 @@ if $PROGRAM_NAME == __FILE__
   abort "media-chunk: no such file: #{input}" unless File.file?(input)
 
   segs = if segmenter
-           # The seam: any program that cuts `input` into `outdir` and prints the same
-           # [{file,bytes,duration}] JSON. Nothing else about it is our business.
+           # The seam: any program that cuts `input` into `outdir` and prints the same [{file,bytes,duration}] JSON.
            JSON.parse(`#{Shellwords.escape(segmenter)} #{Shellwords.escape(input)} #{Shellwords.escape(outdir)} #{seconds}`)
          else
            MediaChunk.segment_with_ffmpeg(input, outdir, seconds)

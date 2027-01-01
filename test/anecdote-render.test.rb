@@ -1,6 +1,5 @@
 #!/usr/bin/env ruby
 # Pure-Ruby test for the anecdote-exhibit renderer (no Jekyll, no gems).
-# Run: ruby test/anecdote-render.test.rb   ->  "ALL TESTS PASSED" / rc 0
 require_relative "../_plugins/anecdote"
 require "json"
 

@@ -43,10 +43,7 @@ runs:
   using: composite
   steps:
     - name: Resolve engine path
-      # Export the engine mount path so every later run-step (and bin/*.sh, which
-      # honor JOURNAL_ENGINE) resolves it. $GITHUB_ENV is visible to later run
-      # steps but NOT to `with:` input expansion, so node-version-file below must
-      # use ${{ inputs.engine }} directly.
+      # Export the engine mount path so every later run-step (and bin/*.sh, which honor JOURNAL_ENGINE) resolves it.
       run: echo "JOURNAL_ENGINE=${{ inputs.engine }}" >> $GITHUB_ENV
       shell: bash
 

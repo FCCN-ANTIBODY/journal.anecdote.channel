@@ -1,6 +1,5 @@
 #!/usr/bin/env ruby
 # Pure-Ruby test for the exhibits folder index (no Jekyll, no gems).
-# Run: ruby test/exhibits-index.test.rb  ->  "ALL TESTS PASSED" / rc 0
 require_relative "../_plugins/anecdote"
 require "json"
 require "tmpdir"

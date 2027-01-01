@@ -1,57 +1,27 @@
 ---
-# Rendered by Jekyll, so the keys a launch ring reads come from the site's own config. The front matter is
-# stripped from what is served; what a reader fetches is plain YAML.
+# Rendered by Jekyll, so the keys a launch ring reads come from the site's own config.
 layout: null
 sitemap: false
 ---
-# Public identity of THIS site acting as a Journal — the role's self-declaration, in the same
-# shape and the same place as a node's atlas.yml, tell.yml and antidote.yml. Public face; no
-# secrets.
-#
-# WHY THIS FILE EXISTS. The other three roles each say what they are at a fetchable path, and a
-# journal was the one that did not: a journal site was indistinguishable from any static site on
-# the wire, so anything cataloguing the constellation had to GUESS — sniff the markup, or be told
-# out of band by a human keeping a list. Both are computing an answer the node should simply
-# declare. "Declared, never computed" is the rule the archivist already runs on, and attesting
-# before you run is invariant 6; this is that rule applied to saying what you are.
-#
-# It is synced in from the engine by bin/sync.sh like the rest of skel/, so every mounting site
-# publishes it without doing anything. A site that wants to say more shadows it: commit its own
-# journal.yml and add --exclude='journal.yml' to the rsync in bin/sync.sh.
-#
-# Nothing reads this to decide ACCESS. It is a statement of what this site is, not a permission,
-# and a reader is free to disbelieve it — the same standing as every other public face here.
+# Public identity of THIS site acting as a Journal.
 
-# The role this site fills. A node self-hosting several roles publishes several of these files;
-# they are not exclusive, and a civic node legitimately serves atlas.yml, antidote.yml and this
-# one at once.
+# The role this site fills. A node self-hosting several roles publishes several of these files.
 role: journal
 
-# Stable slug for this journal. Defaults empty — a site that has not set one is still a journal,
-# and the fact of the file is what carries that.
+# Stable slug for this journal. Defaults empty — a site that has not set one is still a journal, and the fact…
 id: ""
 
-# Human-readable label. Left empty on purpose: a name belongs to the thing itself, and this site
-# already states one in its <title>. Fill it only if the title is unusable as a name.
+# Human-readable label. Left empty on purpose: a name belongs to the thing itself, and this site already states one…
 name: ""
 
-# This file does NOT carry the site's address. That lives in /NAME at the repository root — one
-# line, no scheme — because an address is a property of the SITE, not of any role it fills. A node
-# running no Atlas still has one; a node running three roles has one address rather than three that
-# can disagree. Putting it here would make every engine a co-owner of the same fact, which is how
-# facts drift. See NAME, and this engine's AGENTS.md.
+# This file does NOT carry the site's address.
 
-# Where the prose lives, relative to the site root. The engine's contract is disk path == URL
-# path, so this is both.
+# Where the prose lives, relative to the site root. The engine's contract is disk path == URL path, so this is both.
 content: journal/
 
 # ---- For a launch ring (docs/ring.md) ---------------------------------------------------------------------
-# A ring is a page on another site that frames this journal and hands it a face. It reads this file first,
-# here or at its mirror /.well-known/journal.yml (written by bin/build.sh). This file is the artifact; the
-# .well-known path is only one place it is served.
 
-# What this journal is for. `face`: one journal, ready to be read or written. `sheaf`: a scratchpad intake,
-# where loose material is kept before it is worth a journal of its own. Set by `posture:` in _config.yml.
+# What this journal is for. `face`: one journal, ready to be read or written.
 posture: {{ site.posture | default: "face" | jsonify }}
 
 # The path a ring frames. Every page of the journal answers framed; this is where to start.
@@ -60,11 +30,8 @@ frame: "/"
 face:
   # The stylesheet this site wears when visited directly. A ring's face replaces it, never patches it.
   wears: {% assign _face = site.face | default: "" %}{% if _face != "" %}{{ _face | jsonify }}{% else %}"/css/face.css"{% endif %}
-  # How a face gets in: post {type: "ring-init"} with a MessageChannel port to the frame after it says
-  # {type: "engine-ready"}, then send {type: "face", css} down the port. Nothing else is accepted.
+  # How a face gets in: post {type: "ring-init"} with a MessageChannel port to the frame after it says…
   accepts: port
 
-# The policy every page enforces, framed or not. A face's url() reaches only what this allows, which is why
-# a ring needs no trust to hand one in: fonts and images it names must come from here (font-src falls back
-# to default-src 'self').
+# The policy every page enforces, framed or not.
 csp: "{% include csp.html %}"

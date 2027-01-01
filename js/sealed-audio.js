@@ -1,28 +1,4 @@
 // Sealed audio exhibits — play the disclosed parts of a recording, paint the rest dark.
-//
-// The exhibit ships a media.map/v1 (every chunk, its offset, its size) and a disclosed set.
-// The bytes live in a data-pile as per-chunk drop blocks, each encrypted under its own key.
-// Publishing a quote publishes only those chunks' keys, so what is not disclosed is not
-// merely hidden here — it is unavailable, and the map still attests that it exists.
-//
-// WHAT THIS VERIFIES, AND WHAT IT DOES NOT.
-// Every chunk is checked against the `this_hash` the signed manifest publishes for it BEFORE
-// it is decrypted, and a mismatch refuses rather than plays. That is the per-block half of
-// data-pile's partial verification. The manifest-level half — digest, signature, prev_hash
-// linkage — needs data-pile's feed-open.mjs, which this page cannot import (the engine loads
-// plain scripts, and data-pile is not a submodule here). So this player trusts that the
-// manifest it fetched is the right manifest, and proves only that the bytes match it. That
-// is a real limit and it is deliberate; see E1-sealed-exhibits "Do".
-//
-// THE CIPHER IS MIRRORED, NOT SHARED. This is the third implementation of the block layout
-// (data-pile bin/lib.sh, data-pile bin/feed-open.mjs, here). It must agree byte-for-byte:
-//   iv = sha256("iv:" || Khex)[0:16],  AES-256-CTR, full 16-byte counter (length 128)
-// If you change one, change all three.
-//
-// UNVERIFIED IN A BROWSER as of 2026-09-02. The MSE gap-jumping below is written from the
-// spec: appending non-contiguous fragments yields disjoint buffered ranges, and the element
-// STALLS at a hole rather than skipping it, so the playhead has to be moved deliberately.
-// Confirm on the first real build before trusting the seek behaviour.
 
 (function () {
   "use strict";
@@ -84,8 +60,7 @@
     if (!window.MediaSource || !window.crypto || !crypto.subtle) {
       return fail(mount, "this browser cannot play sealed audio (needs MediaSource and WebCrypto)");
     }
-    // Sub-resources are fetched cross-origin from the pile and decrypted here, so a page
-    // served over plain http has no crypto.subtle at all. Say so rather than half-working.
+    // Sub-resources are fetched cross-origin from the pile and decrypted here.
     if (!window.isSecureContext) return fail(mount, "sealed audio needs a secure context (https)");
 
     play(mount, ui, map, chunks, disclosed, total).catch(function (e) {
@@ -96,8 +71,7 @@
   function fail(mount, msg) {
     var p = document.createElement("p");
     p.className = "sealed-audio-error";
-    // The attestation outlives the player: if playback is impossible, the reader should still
-    // be told what exists and how much of it was disclosed.
+    // The attestation outlives the player.
     p.textContent = msg;
     mount.appendChild(p);
   }
@@ -118,8 +92,7 @@
       ? "Timeline: " + disclosed.length + " of " + chunks.length + " chunks disclosed; the rest is sealed"
       : "Timeline: nothing disclosed; the whole recording is sealed");
 
-    // One element per chunk, width proportional to its duration. Dark chunks are not merely
-    // unplayed — there is no key for them — so they are marked, not hidden.
+    // One element per chunk, width proportional to its duration.
     var lit = {};
     disclosed.forEach(function (i) { lit[i] = true; });
     chunks.forEach(function (c) {
@@ -141,9 +114,7 @@
     var d = mount.dataset;
     var base = (d.chunks || d.location || ".").replace(/\/$/, "");
     var baseSeq = +(d.baseSeq || 0);
-    // Where the init segment sits in the pile. Defaults to the block before the first chunk,
-    // which is how media-chunk + drop-pack lay a payload down, but a payload appended into a
-    // busy pile can say otherwise.
+    // Where the init segment sits in the pile.
     var initSeq = d.initSeq !== undefined && d.initSeq !== "" ? +d.initSeq : baseSeq - 1;
 
     return Promise.all([
@@ -156,11 +127,7 @@
       var ms = new MediaSource();
       ui.audio.src = URL.createObjectURL(ms);
       return new Promise(function (resolve, reject) {
-        // A blob: object URL has an OPAQUE origin, so a `media-src` that does not name `blob:`
-        // blocks it — and the block is SILENT: `sourceopen` simply never fires, the element sits
-        // dead, and a promise waiting on it never settles. That is the worst failure available,
-        // because the timeline still renders and the page looks merely broken rather than
-        // refused. So: watch the element, and give up out loud.
+        // A blob: object URL has an OPAQUE origin, so a `media-src` that does not name `blob:` blocks it…
         var settled = false;
         var giveUp = function (why) {
           if (settled) return;
@@ -182,18 +149,10 @@
           try { sb = ms.addSourceBuffer(d.codec || 'audio/mp4; codecs="mp4a.40.2"'); }
           catch (e) { return reject(new Error("this browser will not decode " + (d.codec || "audio/mp4"))); }
 
-          // The element's duration is the WHOLE recording, not the disclosed part: the
-          // timeline must show what is sealed, and a shortened duration would hide it.
+          // The element's duration is the WHOLE recording, not the disclosed part.
           try { ms.duration = total; } catch (e) { /* set once data lands */ }
 
-          // THE MANIFEST NAMES THE BYTES; THE MAP NAMES THE TIMELINE. They are different
-          // vocabularies and joining them wrongly is silent: the map calls a chunk `index7.m4s`
-          // while the pile stores it as `000008.enc`, so fetching by the map's filename 404s
-          // every request. Address everything by seq and read the block name off the manifest.
-          //
-          // The init segment is NOT special-cased. It is sealed like any other block (E1: "always
-          // disclosed (seq 0)"), so it is fetched, hash-checked and decrypted like any other —
-          // one path, and nothing outside the signed chain.
+          // THE MANIFEST NAMES THE BYTES; THE MAP NAMES THE TIMELINE.
           var queue = [{ seq: initSeq, init: true }].concat(
             disclosed.map(function (i) { return { seq: baseSeq + i, index: i }; })
           );
@@ -227,16 +186,12 @@
   }
 
   // Fetch one chunk, CHECK IT AGAINST THE MANIFEST BEFORE DECRYPTING, then decrypt.
-  // AES-CTR is unauthenticated: a tampered chunk would decrypt to plausible garbage and
-  // play, so the hash check is what stands between a reader and forged audio. It is not
-  // optional and there is no flag to skip it.
   function openChunk(base, item, manifest, bundle) {
     var entry = manifest && manifest.entries && manifest.entries[item.seq];
     if (!entry) return Promise.reject(new Error("no manifest entry for seq " + item.seq));
     return fetch(base + "/" + encodeURIComponent(entry.block), { mode: "cors" })
       .catch(function (e) {
-        // A CSP-blocked cross-origin fetch surfaces as an opaque TypeError with no detail, which
-        // reads like a network fault. Say the likelier thing rather than let it look like one.
+        // A CSP-blocked cross-origin fetch surfaces as an opaque TypeError with no detail.
         throw new Error("could not reach block " + entry.block + " — if this page sets a " +
                         "Content-Security-Policy, connect-src must name the pile's origin (" + e.message + ")");
       })
@@ -272,9 +227,6 @@
   }
 
   // ---- the playhead over holes -------------------------------------------
-  // Appending non-contiguous fragments leaves the buffered ranges disjoint, and the element
-  // STALLS at a hole rather than skipping it. So the playhead is moved deliberately: on stall
-  // (or on approach), jump to the start of the next buffered range and say that it happened.
   function gapJump(ui, chunks, lit) {
     var a = ui.audio;
     var nextStart = function (t) {
@@ -302,14 +254,11 @@
       var pct = (a.currentTime / (a.duration || 1)) * 100;
       ui.bar.style.setProperty("--playhead", pct.toFixed(2) + "%");
     });
-    // Seeking into a dark stretch is a legitimate gesture with an honest answer: move to the
-    // next thing that exists, rather than appearing to play silence that was never disclosed.
+    // Seeking into a dark stretch is a legitimate gesture with an honest answer.
     a.addEventListener("seeked", function () { if (!inside(a.currentTime)) skip(); });
   }
 
-  // The cipher and the range spec are the two things that MUST agree with data-pile
-  // (bin/lib.sh and bin/feed-open.mjs). Exposed so test/sealed-audio-cipher.test.mjs can
-  // check them against real openssl output under node, where there is no browser to drive.
+  // The cipher and the range spec are the two things that MUST agree with data-pile.
   if (typeof module !== "undefined" && module.exports) {
     module.exports = { expandSpec: expandSpec, decryptChunk: decryptChunk, fmt: fmt };
   }

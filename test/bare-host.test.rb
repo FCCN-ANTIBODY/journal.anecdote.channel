@@ -1,9 +1,5 @@
 #!/usr/bin/env ruby
-# A journal host with nothing of a civic node's builds with real Jekyll, and a site that wears a face and carries
-# a constitution still gets both. Runs bin/build.sh on two throwaway sites, the way a mounting site does.
-# Needs what a build needs (bundler with this engine's Gemfile, rsync, git, node): if one is missing this FAILS,
-# because a check that cannot run has not passed.
-# Run: ruby test/bare-host.test.rb  ->  "ALL TESTS PASSED" / rc 0
+# A journal host with nothing of a civic node's builds with real Jekyll, and a site that wears a face and carries…
 require "tmpdir"
 require "fileutils"
 require "open3"

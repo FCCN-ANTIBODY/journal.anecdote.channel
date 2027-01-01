@@ -1,14 +1,4 @@
-// maker-sw.js — the journal maker's service worker. Registered only by /maker/, so a reader who never
-// opens the maker never has it. It sits at the site root because a worker can only see paths under its own,
-// and the preview has to be the journal at its real URLs (/journal/<name>/<Piece>/, /css/…).
-//
-// It does two things and leaves everything else alone:
-//   /maker/…      the maker itself (and the site's /css/, /fonts/ it loads), network first, kept so the
-//                 maker opens with no connection.
-//   the preview   a frame the maker opens (?maker in its first URL) is answered from Cache Storage
-//                 "maker-staged": the journal as last built ON THIS DEVICE. Every request that frame makes
-//                 is answered the same way, falling back to the network for what a build does not make
-//                 (fonts, images, exhibits). A top-level page is never touched: the live site stays live.
+// the journal maker's service worker. Registered only by /maker/, so a reader who never opens the maker never has it.
 const SHELL = "maker-shell-v1";
 const STAGE = "maker-staged";
 const previews = new Set();          // client ids of documents served from the stage
@@ -36,8 +26,6 @@ self.addEventListener("fetch", (e) => {
 });
 
 // A worker can be stopped and started at any time, which forgets the sets above; the maker says hello on load.
-// It also hands over what it loaded before this worker was in control, so the first visit is enough to
-// open the maker again with no connection.
 self.addEventListener("message", (e) => {
   if (!e.data || !e.source) return;
   if (e.data === "maker" || e.data.maker) makers.add(e.source.id);

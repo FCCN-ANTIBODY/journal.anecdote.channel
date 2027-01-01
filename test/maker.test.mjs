@@ -1,10 +1,4 @@
 // The maker (maker/, docs/maker.md): what runs in a writer's browser, checked here without one.
-//
-// Covers the committed engine snapshot being current, the service worker parsing, bin/maker-sources.mjs on a
-// throwaway site with one journal of its own and one mounted from its own repository, the clone made from its
-// pack, a commit on top and the bundle that carries it (checked by real git), and the in-browser build of a
-// piece with this engine's real layouts.
-// Run: node test/maker.test.mjs
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -116,8 +110,7 @@ ok("a date before week 1 previews as week 0", newYear.includes(">2027-W0: Januar
 ok("renders it with this engine's layout", !!html && /<html/i.test(html) && html.includes("<strong>Big first.</strong>"));
 
 
-// A writer's own journal, started on the device (the maker's "your own" door): a README, the author's sitemap
-// and a piece, on a bare host that has no constitution and wears no face of its own.
+// A writer's own journal, started on the device (the maker's "your own" door).
 const own = (await build(new Map([
   ["README.md", "# a-writer\n\nA journal kept by A Writer.\n"],
   ["sitemap.xml", "---\nlayout: sitemap-author\nauthor: \"A Writer\"\n---\n"],

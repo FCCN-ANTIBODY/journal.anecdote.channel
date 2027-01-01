@@ -1,8 +1,5 @@
 #!/usr/bin/env ruby
-# Pure-Ruby test for bin/build-intermediates (no Jekyll, no gems). Builds a throwaway repo
-# with a real gitlink and a real un-pinned directory, so the pin-reading path is exercised
-# against git itself rather than a stub.
-# Run: ruby test/build-intermediates.test.rb  ->  "ALL TESTS PASSED" / rc 0
+# Pure-Ruby test for bin/build-intermediates (no Jekyll, no gems).
 require "yaml"
 require "date"
 require "json"
@@ -18,9 +15,7 @@ rescue StandardError => e
   $fail += 1; puts "  ERROR: #{name}: #{e.class}: #{e.message}"
 end
 
-# The words a contributor wrote. They must never turn up in an intermediate: prose living in
-# the AREA's history would outlive a squash of the author's own repository, and the whole
-# withdrawal promise rests on it not doing that.
+# The words a contributor wrote.
 PROSE = "THE-CONTRIBUTORS-ACTUAL-WORDS-WHICH-MUST-NOT-TRAVEL"
 PINNED_SHA = "1234567890abcdef1234567890abcdef12345678"
 
@@ -47,13 +42,11 @@ def build(issues:)
 
     FileUtils.mkdir_p("issues")
     issues.each { |name, body| File.write(File.join("issues", name), body) }
-    # The gitlink is staged AFTER `git add -A`: the path has no working tree, so an earlier
-    # add would stage its removal and the pin would never reach the commit.
+    # The gitlink is staged AFTER `git add -A`.
     system("git add -A", exception: true)
     system("git update-index --add --cacheinfo 160000,#{PINNED_SHA},journal/beat/pinned", exception: true)
     system("git commit -q -m fixture", exception: true)
-    # the pin is what the TREE records; the working copy is what a checked-out submodule looks
-    # like on disk. Both, because the tool reads one for provenance and the other for prose.
+    # the pin is what the TREE records; the working copy is what a checked-out submodule looks like on disk.
     FileUtils.mkdir_p("journal/beat/pinned")
     File.write("journal/beat/pinned/index.md", <<~PIECE)
       ---
@@ -113,8 +106,7 @@ Dir.chdir(dir) do
   ok("an unpinned piece carries no source — that is what withdrawn looks like") { !gone.key?("source") }
   ok("the inert body marks it withdrawn") { File.read("_intermediates/2026-08.md").include?("*(withdrawn)*") }
 
-  # The arrangement files this tool AUTHORS carry no prose: an issue names its pieces, it does
-  # not contain them. The pieces themselves are carried separately, below.
+  # The arrangement files this tool AUTHORS carry no prose: an issue names its pieces, it does not contain them.
   authored = ["_intermediates/2026-08.md", "_intermediates/index.md"]
   ok("the arrangement names its pieces and does not contain them") do
     authored.none? { |f| File.read(f).include?(PROSE) }
@@ -150,8 +142,7 @@ Dir.chdir(dir) do
 end
 FileUtils.remove_entry(dir)
 
-# The first month: nothing cut yet. It must read as a journal awaiting its first issue,
-# not as a broken page.
+# The first month: nothing cut yet. It must read as a journal awaiting its first issue, not as a broken page.
 dir2, _out2, status2 = build(issues: {})
 ok("an area with no issues still exits clean") { status2.zero? }
 Dir.chdir(dir2) do
@@ -162,8 +153,7 @@ Dir.chdir(dir2) do
 end
 FileUtils.remove_entry(dir2)
 
-# A piece is written for this engine, tags and all. What is handed upward carries them: a
-# citation block in the letter is a citation block in the intermediate.
+# A piece is written for this engine, tags and all.
 begin
   dir3 = Dir.mktmpdir("intermediates-tagged-")
   carried = nil

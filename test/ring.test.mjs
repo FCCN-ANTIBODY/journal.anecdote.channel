@@ -1,6 +1,4 @@
 // The launch ring (docs/ring.md): both halves parse, and a ring reads a declaration the way the engine writes it.
-// The handshake itself runs in a browser; it was proven in Chromium (see docs/ring.md) and is re-run there by hand.
-// Run: node test/ring.test.mjs
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";

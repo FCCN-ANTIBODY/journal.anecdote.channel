@@ -1,31 +1,6 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
-#
-# promote-exhibit — move a data-pile anecdote into a piece as an exhibit.
-#
-#   bin/promote-exhibit <anecdote.json> --into <piece-dir> [options]
-#
-# Packages an anecdote/v1 envelope into an anecdote.exhibit/v1 file under the
-# piece's exhibits/ folder, materialising each inline-bytes attachment into a
-# durable same-origin file (so the renderer shows ./exhibits/<file>, never a
-# data: URI — the site CSP is img-src 'self'). Refs that carry only a hash +
-# source stay receipts. Then it stamps the provenance the anecdote core drops:
-# origin (atlas = routable / tell = non-routable signer+content-id), the
-# captured time, and the original time when the anecdote was signed.
-#
-# Options
-#   --into DIR         piece directory (required); exhibits go in DIR/exhibits
-#   --slug NAME        exhibit basename (default: slugified label, else digest)
-#   --origin KIND      atlas | tell | private (default: infer from to.kind)
-#   --atlas-url URL    routable origin, for --origin atlas
-#   --signer-kid KID   non-routable signer fingerprint, for --origin tell
-#   --content-id ID    canonical content id (default: sha256 of the envelope)
-#   --original-ts TS   original time (default: read from a signed anecdote)
-#   --captured-at TS   default: today (UTC)
-#   --seal             proof-of-possession only: divulge nothing but the digest
-#   --dry-run          print what would be written; touch nothing
-#
-# The pure core (PromoteExhibit.build) does no I/O and is what test/ drives.
+# move a data-pile anecdote into a piece as an exhibit.
 
 require "json"
 require "digest"
@@ -42,8 +17,7 @@ module PromoteExhibit
     "application/json" => "json",
   }.freeze
 
-  # Returns { slug:, exhibit: <hash>, files: [{ name:, bytes: <binary String> }] }
-  # Pure: no filesystem, no clock unless caller omits captured_at.
+  # Returns { slug:, exhibit: <hash>, files: [{ name:, bytes: <binary String> }] } Pure.
   def build(anecdote, opts = {})
     raise ArgumentError, "not an anecdote/v1 envelope" unless anecdote.is_a?(Hash) && anecdote["body"].is_a?(Array)
 
@@ -139,14 +113,11 @@ module PromoteExhibit
   end
 
   # Deterministic digest of the envelope, over canonical (sorted-key) JSON.
-  # NOTE: for ecosystem-wide identity pass --content-id from the pile; this is
-  # a local content-address fallback, honest but not the composer's canon.
   def content_digest(obj)
     "sha256:#{Digest::SHA256.hexdigest(canonical(obj))}"
   end
 
-  # When we compute the id ourselves, do it over the anecdote as received
-  # (before materialisation rewrote bytes->file), so the id names the source.
+  # When we compute the id ourselves, do it over the anecdote as received.
   def anecdote_for_id(anecdote, opts)
     opts[:_original] || anecdote
   end

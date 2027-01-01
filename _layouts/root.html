@@ -10,30 +10,13 @@
 
   <title>{{ page.title | default: site.title }}</title>
   <meta charset="UTF-8" />
-  {%- comment -%}
-    media-src carries `blob:` because a sealed-audio exhibit plays through MediaSource, whose
-    object URL has an OPAQUE origin — `'self'` does not cover it, and without this the element
-    silently never opens rather than erroring. That is engine-level: the player ships here.
-
-    connect-src is the SITE's to widen. A sealed exhibit's ciphertext lives in a data-pile that
-    may be served from anywhere (a Pages origin, raw.githubusercontent.com, a cache in front of
-    either), and this engine is deliberately blind to its consumers — so it defaults to 'self'
-    and a mounting site names its own pile origins in `exhibit_origins`. Naming a consumer's
-    host here would be the engine bending around a customer.
-
-    Not added on speculation: `img-src blob:` would be needed the day an image exhibit
-    reassembles tiles into an <img> or a canvas. There is no such exhibit, so it is not granted.
-  {%- endcomment -%}
+  {%- comment -%} media-src carries `blob:` because a sealed-audio exhibit plays through MediaSource, whose object URL… {%- endcomment -%}
   {%- comment -%} One policy, in one place: journal.yml declares the same string to a ring (docs/ring.md). {%- endcomment -%}
   <meta http-equiv="Content-Security-Policy" content="{% include csp.html %}" />
   <meta name="viewport" content="width=device-width" />
   <meta http-equiv="X-UA-Compatible" content="ie=edge" />
 
-  {%- comment -%}
-    A civic node names itself `<abbr>-<title>`; a journal that is not one (no civic_abbr) is just its title.
-    Nothing below prints a civic node's banner, license badge or repository links unless the site set them,
-    so a bare host renders clean rather than with empty labels and broken images.
-  {%- endcomment -%}
+  {%- comment -%} A civic node names itself `<abbr>-<title>`; a journal that is not one (no civic_abbr) is just its title. {%- endcomment -%}
   {%- capture site_tag -%}{% if site.civic_abbr and site.civic_abbr != "" %}{{ site.civic_abbr }}-{% endif %}{{ site.title }}{%- endcapture -%}
   <meta property="og:site_name" content="{{ site_tag }}" />
   <meta property="og:title" content="{{ page.title | default: site.civic_tag | default: site.title }}" />
@@ -99,14 +82,7 @@
   <script src="/js/dialog.js"></script>
   <script src="/js/sealed-audio.js"></script>
   <script src="/js/frame.js"></script>
-  {%- comment -%}
-    DATA, not code. This was an executable inline <script>, which is why script-src had to carry
-    'unsafe-inline' — and 'unsafe-inline' cannot distinguish this block from a <script> a
-    contributor typed into their markdown, which survives kramdown verbatim. On an origin that
-    will hold editors' passkeys, that is a contributor's prose running beside them. The values
-    are templated; the logic is not, so the logic moved to js/preferences.js and only the values
-    stay here — as the same application/json idiom _layouts/journal.html already uses.
-  {%- endcomment -%}
+  {%- comment -%} DATA, not code. This was an executable inline <script>, which is why script-src had to carry 'unsafe-inline'. {%- endcomment -%}
   <script id="preference-defaults" type="application/json">{{ site.preferences | jsonify }}</script>
 </head>
 <body>
@@ -174,25 +150,7 @@
       <a href="{{ site.repo_url }}/wiki">Wiki</a>
       <a href="{{ site.repo_url }}">Code</a>
       {%- endif %}
-      {%- comment -%}
-        Search covers every repository this journal's prose actually lives in — the mounting
-        site's own, plus each citation journal it mounts under journal/ — because a piece is
-        findable where it is WRITTEN, not where it is rendered. A site lists them in
-        `search_repos`; unset, the scope is its own `repo_name` alone, which is what this
-        link has always been. The `repo:` terms are OR'd and parenthesized explicitly because
-        that is the form GitHub documents (`repo:a OR repo:b`, and parentheses to group);
-        what two bare `repo:` terms side by side mean is left to the reader, and a footer
-        link is not the place to find out. Note this is a WEB search URL: the legacy REST
-        search engine rejects the grouped form, and does not serve this link.
-
-        The `hippocratic` term is neither decoration nor a filter anyone asked for. An empty
-        code search is not a valid starting state, so the link carries an EXAMPLE term and
-        lands the reader in a working search they can retype, rather than on an error. It
-        works as an example only because it is the one word every repository in the
-        constellation shares, by carrying the license reference — which makes the rule for
-        `search_repos` stricter than it looks: a repository that carries no license reference
-        returns nothing here, however correctly it is named.
-      {%- endcomment -%}
+      {%- comment -%} Search covers every repository this journal's prose actually lives in — the mounting site's own, plus each… {%- endcomment -%}
       {%- assign search_repos = site.search_repos -%}
       {%- assign search_count = search_repos | size -%}
       {%- if search_count == 0 -%}

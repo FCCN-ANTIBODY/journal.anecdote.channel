@@ -9,8 +9,7 @@ gem "kramdown-parser-gfm", "~> 1.1"
 # Syntax highlighter
 gem "rouge", "~> 4.2"
 
-# Things jekyll-link-attributes fails to do for us
-# We pick 1.13 because it's still compatible with macOS's ancient ruby
+# Things jekyll-link-attributes fails to do for us We pick 1.13 because it's still compatible with macOS's ancient…
 gem "nokogiri", ">= 1.13"
 
 group :jekyll_plugins do
