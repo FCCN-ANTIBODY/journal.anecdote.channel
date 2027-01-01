@@ -22,6 +22,7 @@ DEL = re.compile(r"\[\-(.*?)\-\]", re.S)   # [- … -]
 blen = lambda s: len(s.encode("utf-8"))
 
 weeks = {}
+names = {}
 first = {"sha": None, "date": None, "week": None}
 last  = {"sha": None, "date": None, "week": None}
 
@@ -31,7 +32,8 @@ for chunk in raw.split(sentinel):
     header, _, body = chunk.partition("\n")
     try: sha, iso, week = header.strip().split(" ", 3)
     except ValueError: continue
-    if iso[:4] > week[:4]: week = iso[:4] + "-W0"   # January days before week 1
+    # January days before week 1 are W0; the week they share with December is named once, by its newest commit
+    week = names.setdefault(week, iso[:4] + "-W0" if iso[:4] > week[:4] else week)
 
     adds = sum(blen(m.group(1)) for m in ADD.finditer(body))
     dels = sum(blen(m.group(1)) for m in DEL.finditer(body))

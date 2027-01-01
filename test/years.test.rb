@@ -112,9 +112,14 @@ Dir.mktmpdir("weeks") do |repo|
     at = "#{day}T12:00:00-07:00"
     git.("commit", "-qm", day, GIT_AUTHOR_DATE: at, GIT_COMMITTER_DATE: at)
   end
-  IO.popen(["bash", "-c", "cd '#{repo}' && echo journal/a/index.md | '#{ENGINE}/bin/stat-history.sh'"], &:read)
-  data = JSON.parse(File.read(File.join(repo, "_data/git/history/journal,a,index.json")))
-  ok("the history keys agree, in order") { data["histogram"].map { |s| s["week"] } == WEEKS.values.uniq }
+  history = lambda do
+    IO.popen(["bash", "-c", "cd '#{repo}' && echo journal/a/index.md | '#{ENGINE}/bin/stat-history.sh'"], &:read)
+    JSON.parse(File.read(File.join(repo, "_data/git/history/journal,a,index.json")))
+  end
+  keys = -> { history.()["histogram"].map { |s| s["week"] } }
+  ok("New Year's week is one key, the new year's") { keys.() == WEEKS.values.uniq - ["2026-W53"] }
+  git.("reset", "-q", "--hard", "HEAD~3")
+  ok("without a January commit it keeps the old year's") { keys.() == %w[2025-W52 2026-W01 2026-W53] && history.()["meta"]["last_commit"]["week"] == "2026-W53" }
 end
 
 puts "#{$pass} passed, #{$fail} failed"
