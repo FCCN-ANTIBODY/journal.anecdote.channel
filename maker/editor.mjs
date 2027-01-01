@@ -1,21 +1,9 @@
-// editor.mjs — Markdown you can see, styled by the journal's own CSS.
-//
-// Not a WYSIWYG. Every character of the source stays on screen: `**` is still there, `## ` is still
-// there, a link still shows its `](url)`. What changes is that each block and each span is drawn as the
-// element the build will make of it, inside `<article class="content">`, so the engine's stylesheet
-// applies while you write. A paragraph's first `<strong>` comes up in the journal font at 1.8em because
-// `article > p > strong:first-child` says so, not because this editor knows about it.
-//
-// The model is the source string. The DOM is a rendering of it and is re-derived after every change,
-// one changed block at a time; the caret is carried across as a character offset into the source.
-// Invariant: serialize(article) === source. Every marker is a real character inside a styled span.
+// Markdown you can see, styled by the journal's own CSS.
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const mk = (s) => `<span class="mk">${esc(s)}</span>`;
 
 // ---- inline ------------------------------------------------------------------------------------------
-// One alternation, earliest match wins. Groups: 1-2 code · 3 liquid · 4-5 image · 6-7 link ·
-// 8-9 strong · 10-11 em · 12 del · 13 raw html tag.
 const INL = /(`+)([^`][\s\S]*?)\1(?!`)|(\{\{[\s\S]*?\}\}|\{%[\s\S]*?%\})|!\[([^\]]*)\]\(([^)]*)\)|\[((?:[^\[\]]|\[[^\]]*\])*)\]\(([^)]*)\)|(\*\*|__)(?=\S)([\s\S]*?\S)\8|(\*|(?<!\w)_)(?=\S)([\s\S]*?\S)\10(?!\w)|~~(?=\S)([\s\S]*?\S)~~|(<\/?[A-Za-z][^>\n]*>)/g;
 
 export function inline(s) {
@@ -38,8 +26,6 @@ export function inline(s) {
 }
 
 // ---- blocks ------------------------------------------------------------------------------------------
-// The source splits into segments, each one DOM element, each remembering the separator that follows it
-// ("\n\n" between chunks, "\n" where a heading or list interrupts a chunk without a blank line).
 const ITEM = /^\s*([-*+]|\d+[.)])\s/;
 const kindOf = (line) => /^#{1,6}\s/.test(line) ? "h" : ITEM.test(line) ? "li" : /^>/.test(line) ? "q"
   : /^\s{0,3}([-*_])(\s*\1){2,}\s*$/.test(line) ? "hr" : "p";
@@ -100,8 +86,6 @@ function renderSeg(seg) {
 }
 
 // ---- the DOM <-> source mapping ----------------------------------------------------------------------
-// A list's items are joined by "\n" (the newline lives between <li>s, not inside them); everything else
-// is its own textContent. <br data-pad> carries no text.
 const isList = (el) => el.tagName === "UL" || el.tagName === "OL";
 const sepOf = (el) => (el.dataset && el.dataset.sep === "n" ? "\n" : el.dataset && el.dataset.sep === "" ? "" : "\n\n");
 const textOfFrag = (root, list) => list ? [...root.children].map((li) => li.textContent).join("\n") : root.textContent;

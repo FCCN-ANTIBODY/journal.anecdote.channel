@@ -1,5 +1,4 @@
-/* The maker's own chrome. Kept out of the journal's way: system type, small, at the edges. The middle of
-   the screen belongs to the engine's stylesheet. */
+/* The maker's own chrome. Kept out of the journal's way: system type, small, at the edges. */
 :root { --bar: 46px; --tabs: 54px; }
 body { min-height: 100vh; }
 [hidden] { display: none !important; }

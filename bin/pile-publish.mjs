@@ -1,25 +1,5 @@
 #!/usr/bin/env node
-// bin/pile-publish.mjs — choose what a journal's pile discloses, and write it where a builder looks. The Publish verb.
-//
-//   node bin/pile-publish.mjs --site DIR (--keyring FILE | --identity FILE)
-//        [--text DIR] [--pile-root DIR] [--pile-engine DIR] [--piece NAME]...
-//        [--withhold "<Piece>|<phrase>|<why>"]...
-//
-// Publishing never seals and never re-encrypts. For each piece it takes its source's LATEST revision and writes:
-//
-//   <Piece>/core.json   ref, the pinned revision (and its sha256) and manifest digest, every disclosed key by
-//                       block hash, and each withheld run's outline and reason
-//   <Piece>/index.md    only when something is withheld (or was, and no longer is): the mirror, each withheld
-//                       run as one {% include withheld.html %} tag. The true text stays with the writer (--text).
-//   pile.yml            only its `pieces:` list; every other line is the owner's
-//
-// Before it writes anything it opens EVERY block of the revision, withheld ones included, and checks it against
-// the true text: the pile is the authority, and a piece edited since it graduated is refused, not published.
-//
-// --withhold paints a phrase. It SNAPS OUTWARD to whole chunks, with a floor of two, and the console shows the
-// writer exactly what the grid makes them hide, because that boundary is a decision, not a setting. The painted
-// length is not published (it is the number the grid exists to blur). The reason is: it is the part only a
-// person brings, and a redaction without one is refused.
+// choose what a journal's pile discloses, and write it where a builder looks.
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { grid, snap, compose, splitFront, readPileYml, setPieces, checkPolicy, sourceOf, WITHHELD, withPad } from "./pile-core.mjs";

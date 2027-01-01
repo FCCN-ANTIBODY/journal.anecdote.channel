@@ -1,15 +1,4 @@
-// ring.mjs: a launch ring. One page on your own site that frames a journal engine and hands it your face.
-//
-// Configure it in index.html, not here:
-//   <meta name="journal-engine" content="https://journal.anecdote.channel">   the engine's origin
-//   <meta name="journal-face" content="/face.css">                             your face, on your own origin
-// and name the engine in the page's frame-src and connect-src.
-//
-// It reads the engine's declaration (journal.yml), frames the page it names, and every time a journal page in
-// the frame says it is ready, opens a fresh port to it and sends the face down it. The reader's place in the
-// journal is kept in this page's #fragment, so a link to the ring can land on any page of the journal.
-// Nothing here is trusted by the engine, and nothing here needs to be: the engine's own policy decides what a
-// face can reach (docs/ring.md).
+// a launch ring. One page on your own site that frames a journal engine and hands it your face.
 import { fetchDeclaration } from "./declaration.mjs";
 
 const meta = (n) => document.querySelector(`meta[name="${n}"]`)?.content || "";

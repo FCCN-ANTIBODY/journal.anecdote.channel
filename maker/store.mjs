@@ -1,8 +1,4 @@
-// store.mjs — git-enough's in-memory repo, kept on this device in IndexedDB.
-//
-// The repo stays a Map in memory (that is what git-enough works on); this file only makes it survive a
-// reload. Objects are content-addressed and write-once, so persisting is "put every oid we have not put
-// yet"; refs are a handful of names. One database per journal namespace (later: per device account).
+// git-enough's in-memory repo, kept on this device in IndexedDB.
 import { repo as makeRepo } from "./vendor/git-enough/repo.mjs";
 
 const req = (r) => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });

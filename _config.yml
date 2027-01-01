@@ -15,11 +15,7 @@ kramdown:
 sass:
   style: compressed
 
-# Content mount / URL base. Content lives on disk under `journal/` and serves at
-# `/journal/`: real path == url path, so there is no disk→url remap. The `journal`
-# value is the content dir, the public URL base, and the _data/git namespace, all
-# one name. (A fork that wants disk != url can reintroduce a separate `publish`
-# mount + the permalink hook; the engine no longer ships that indirection.)
+# Content mount / URL base. Content lives on disk under `journal/` and serves at `/journal/`.
 journal: journal
 
 defaults:
@@ -32,9 +28,7 @@ defaults:
       layout: journal
 
 exclude:
-  # NAME is deliberately NOT excluded: it is the site's published claim about where it belongs,
-  # and a claim nobody can fetch is not a claim. CNAME stays excluded — it is the host's
-  # deployment plumbing, not a statement the site is making.
+  # NAME is deliberately NOT excluded.
   - CNAME
   - .bundle
   - Gemfile
@@ -50,12 +44,7 @@ exclude:
   - AGENTS.md
   - .github
   - bin
-  # A cite- journal may carry its own data pile, folded into its main under pile/ (sealed chunks, wrapped
-  # keys, a signed manifest; see the journal's pile.yml). The pile is the journal's proof, not the site's
-  # content: thousands of opaque files a reader never needs, and readable from the journal's repository by
-  # anyone who wants to check. The piece pages are built from index.md as always. Real Jekyll matches this
-  # with File.fnmatch (so * also crosses /); a site that sets its own `exclude:` replaces this list and has
-  # to carry the line itself.
+  # A cite- journal may carry its own data pile, folded into its main under pile/.
   - journal/*/pile
 
 plugins:
@@ -72,43 +61,23 @@ license_url: ""
 repo_url: ""
 repo_name: ""
 
-# Repositories the footer's Search link covers, OR'd into one GitHub code search. A journal's
-# prose does not all live in the repository that renders it: citation journals mount under
-# journal/ as submodules of their own, and a reader searching "this journal" means the prose,
-# not the machinery. Unset (the default) the scope is `repo_name` alone.
-#   search_repos:
-#     - ORG/site-repo
-#     - AUTHOR/cite-author-name
-# Known limit: `repo:` does not follow submodules, so a citation journal that has ejected its
-# own pieces into further repositories is only covered down to its own top level.
+# Repositories the footer's Search link covers, OR'd into one GitHub code search.
 search_repos:
 
 og_description: ""
 
-# The journal's face: one stylesheet of colors and type (css/face.css lists what it defines). Empty means the
-# engine's neutral face, which has no look of its own. A site names its own at a path the site owns, never under
-# css/, which bin/sync.sh replaces; the layouts link it INSTEAD of css/face.css. Fonts a face names come from
-# this site's origin (font-src 'self'): the engine's fonts/ shelf, or the site's own files.
-#   face: /face/face.css
+# The journal's face: one stylesheet of colors and type (css/face.css lists what it defines).
 face: ""
 
-# What this journal is for, declared to a launch ring in journal.yml (docs/ring.md): `face`, one journal ready
-# to be read or written, or `sheaf`, a scratchpad intake for material not yet worth a journal of its own.
+# What this journal is for, declared to a launch ring in journal.yml (docs/ring.md).
 posture: face
 preferences:
   dark: false
 
 # Origins a sealed exhibit may fetch its ciphertext from, space separated, added to connect-src.
-# A data-pile's static surface (manifest, chunks, disclosure bundle) may live on a Pages origin,
-# on raw.githubusercontent.com, or behind a cache — all cross-origin from the site rendering the
-# piece. Empty means same-origin only, which is the honest default: an engine that shipped a
-# consumer's host would be bending around a customer.
-#   exhibit_origins: "https://raw.githubusercontent.com https://pile.example"
 exhibit_origins: ""
 
-# Accent colors by year. A piece wears the color of its year; a page with no year of its own wears the latest
-# year that has begun when the site is built, at midnight in `years_tz_offset` (UTC unless set, e.g. "-07:00").
-# A year can be listed before it starts. A site's own `years:` replaces this list whole.
+# Accent colors by year. A piece wears the color of its year.
 years:
   - year: 2025
     accent: "#990049"

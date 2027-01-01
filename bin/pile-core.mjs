@@ -1,24 +1,4 @@
-// bin/pile-core.mjs — what the journal's pile tools must agree on byte for byte, in one place.
-//
-// A journal can keep its own text in a data pile: one drop source per piece, each chunk of the body sealed
-// under its own key. The sealing, the chain, the signatures and the opening are data-pile's (bin/drop-pack,
-// bin/feed-open.mjs; mounted at .pile-engine/). This module does NO cryptography. It holds the journal's half:
-//
-//   the grid      content-defined: every paragraph break cuts; inside a paragraph a cut falls at a word gap
-//                 where a gear hash of the preceding bytes hits a mask, bounded by MIN and MAX. Cuts depend
-//                 only on nearby bytes, so an edit disturbs the chunks around it and nothing else: the rest
-//                 keep their block, their hash and their published key. The grid is the format's, never the
-//                 author's; changing these numbers re-chunks every journal, so they are not per piece.
-//   the snap      a redaction snaps OUTWARD to whole chunks, with a floor of two. What a person paints is a
-//                 lower bound; the grid decides the rest, and the person sees exactly what it makes them hide.
-//   pad/v1        u32 big-endian true length, the bytes, zeros to a multiple of PAD. data-pile seals it
-//                 (drop-pack --pad) and unpads it (every reader); here only to name a chunk by its padded
-//                 digest, which is what a writer's keyring is keyed by.
-//   the mirror    compose(): disclosed chunks verbatim, each withheld run as ONE include tag (withheld.html).
-//   pile.yml      the few fields the tools read, and where a source's files are addressed (layout).
-//
-// Pure, node and browser. A writer and a reader that disagree on any of this produce a disclosure bug, not a
-// display bug, which is why it is one file (the same reason _plugins/media_map.rb is).
+// what the journal's pile tools must agree on byte for byte, in one place.
 
 export const GRID = { min: 48, avg: 128, max: 384, para: true };
 export const PAD = 32;
@@ -55,9 +35,6 @@ export function snap(chunks, from, to, K = 2) {
 }
 
 // The pad a block was sealed under. data-pile records it on the entry (`pad: Q`, inside the signed entries).
-// A pile graduated before that field existed records it only on its revisions (`pad: 32`); a reader then takes
-// the revision's word for it. That is safe to guess: unpadding is strict (length prefix, then only zeros), so a
-// wrong guess fails loudly rather than producing text.
 export const withPad = (entry, rev) => entry.pad || !rev?.pad ? entry : { ...entry, pad: rev.pad };
 
 export function pad(bytes, q = PAD) {
@@ -68,9 +45,7 @@ export function pad(bytes, q = PAD) {
   return out;
 }
 
-// `chunks[i]` is a disclosed chunk's text, or null inside a withheld run. `runs` are core.json's withheld runs:
-// { from, to, bytes, ends }; ends = "paragraph" when the run's last chunk closed a paragraph, so the tag keeps
-// the break (or the next paragraph would glue on).
+// `chunks[i]` is a disclosed chunk's text, or null inside a withheld run.
 export const WITHHELD = /\{% include withheld\.html chunks=\d+ bytes=\d+ %\}/;
 export function compose(chunks, runs = []) {
   let out = "";
@@ -98,8 +73,6 @@ export function refSlug(name) {
 }
 
 // ---- pile.yml ---------------------------------------------------------------------------------------------
-// Only the fields the tools read; the rest of the file (its comments above all) belongs to the owner and is
-// never rewritten. A flat YAML subset on purpose: no dependency, the same reading in node and a browser.
 export function readPileYml(src) {
   const scalar = (k) => { const m = new RegExp(`^${k}:\\s*"?([^"#\\n]*?)"?\\s*(#.*)?$`, "m").exec(src); return m ? m[1] : null; };
   const nested = (block, k) => { const b = new RegExp(`^${block}:\\n((?:[ \\t]+.*\\n?)*)`, "m").exec(src); if (!b) return null; const m = new RegExp(`^\\s+${k}:\\s*"([^"]*)"`, "m").exec(b[1]); return m ? m[1] : null; };
@@ -115,8 +88,7 @@ export function readPileYml(src) {
     pieces: [...src.matchAll(/^  - "(.+)"$/gm)].map((m) => m[1]),
   };
 }
-// The policy a pile.yml declares must be this module's, or the tools would cut a different grid than the one
-// the journal was sealed under.
+// The policy a pile.yml declares must be this module's, or the tools would cut a different grid than the one…
 export function checkPolicy(yml) {
   if (yml.grid && (yml.grid.min !== GRID.min || yml.grid.avg !== GRID.avg || yml.grid.max !== GRID.max))
     throw new Error(`pile.yml declares grid ${JSON.stringify(yml.grid)}; these tools cut ${JSON.stringify(GRID)}`);
@@ -128,9 +100,7 @@ export function setPieces(src, pieces) {
   return /^pieces:\n(?:  - .*\n?)*/m.test(src) ? src.replace(/^pieces:\n(?:  - .*\n?)*/m, list) : src.replace(/\n?$/, "\n") + list;
 }
 
-// Where a source's file lives. A source is named like "pile/Momentary/text". In the FOLDED layout every source
-// is a directory on the journal's own branch; in the BRANCHES layout every source is a branch of its own. Either
-// way an address is a (ref, path) pair, and the origin that serves it is the reader's choice.
+// Where a source's file lives. A source is named like "pile/Momentary/text".
 export const sourceOf = (yml, piece) => yml.text.replace("<Piece>", piece);
 export function address(yml, mainRef, source, path) {
   return yml.layout === "folded" ? [mainRef, `${source}/${path}`] : [source, path];

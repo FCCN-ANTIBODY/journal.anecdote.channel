@@ -1,9 +1,4 @@
-// frontmatter.mjs — the fields a writer sees, and the YAML they never have to.
-//
-// A piece is `---\n<yaml>\n---\n<markdown>`. The form edits a few known keys; every other line in the
-// front matter (redirect_from lists, contact keys, anything a future engine reads) is kept byte-for-byte,
-// in place. A key the form sets is rewritten on its own line, or appended if it was absent. Reading goes
-// through jekyll-enough's yaml reader so the form sees exactly what the build will see.
+// the fields a writer sees, and the YAML they never have to.
 import { parse } from "./vendor/jekyll-enough/yaml.mjs";
 
 const FENCE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
@@ -38,8 +33,7 @@ function emit(field, value) {
   }
 }
 
-// Set `key` to `value` in the yaml text, touching only that key's own lines. A key written as a block
-// (its value on following indented lines) is replaced whole.
+// Set `key` to `value` in the yaml text, touching only that key's own lines.
 export function setKey(yaml, key, value) {
   const field = FIELDS.find((f) => f.key === key) || { key, kind: "text" };
   const out = emit(field, value);

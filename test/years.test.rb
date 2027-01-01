@@ -1,7 +1,5 @@
 #!/usr/bin/env ruby
-# Year accents: `years:` in _config.yml drives css/history.css and the theme-color, and the current year is
-# the latest listed year that has begun at build time. Builds real sites with bin/build.sh (needs the Gemfile's
-# gems and rsync). Run: ruby test/years.test.rb  ->  "ALL TESTS PASSED" / rc 0
+# Year accents: `years:` in _config.yml drives css/history.css and the theme-color, and the current year…
 require "tmpdir"
 require "fileutils"
 require "json"

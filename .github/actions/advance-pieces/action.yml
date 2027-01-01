@@ -41,8 +41,7 @@ runs:
       run: |
         set -euo pipefail
 
-        # The content mount is the single content-dir/url-base key, the same one
-        # build/action.yml, bin/stats.sh and advance-submodules read.
+        # The content mount is the single content-dir/url-base key, the same one build/action.yml, bin/stats.sh…
         mount=$(ruby -e "require 'yaml'; c = File.exist?('_config.yml') ? (YAML.load_file('_config.yml') || {}) : {}; print c.fetch('journal', 'journal')")
 
         journals=$(git config -f .gitmodules --get-regexp '^submodule\..*\.path$' \
@@ -59,12 +58,7 @@ runs:
         for journal in $journals; do
           git submodule update --init "$journal" >/dev/null 2>&1 || true
 
-          # Operate on the journal's own branch, not the commit this node has pinned:
-          # the pin is this node's claim about the journal, and it is not what we are
-          # advancing here. This has to happen BEFORE looking for .gitmodules — the
-          # pinned commit is routinely older than the journal's branch, and testing
-          # the checkout first reports a journal that HAS ejected its pieces as one
-          # that has not.
+          # Operate on the journal's own branch, not the commit this node has pinned.
           git -C "$journal" fetch --quiet origin "$PIECE_BRANCH"
           git -C "$journal" checkout --quiet -B "$PIECE_BRANCH" "origin/$PIECE_BRANCH"
 
@@ -94,11 +88,7 @@ runs:
           moved_any=1
 
           if [ -z "$PIECE_TOKEN" ]; then
-            # Put the journal back exactly as it was found. `reset --hard` restores the
-            # gitlinks in the index but leaves each nested CHECKOUT at the commit this
-            # run advanced it to, so without the submodule update a report-only run
-            # leaves a tree holding newer content than its own pins name — and a build
-            # later in the same job would publish it. Reporting must not fire anything.
+            # Put the journal back exactly as it was found.
             git -C "$journal" reset --hard --quiet "origin/$PIECE_BRANCH"
             git -C "$journal" submodule update --init --force --quiet
             continue
@@ -110,16 +100,12 @@ runs:
               slug=$(printf '%s' "$origin_url" \
                 | sed -e 's#^git@github.com:#https://github.com/#' \
                       -e 's#^https://github.com/##' -e 's#\.git$##')
-              # The token rides in the push URL rather than in a stored remote, so it
-              # is never written into the journal's checkout. Actions masks it in logs.
+              # The token rides in the push URL rather than in a stored remote.
               target="https://x-access-token:${PIECE_TOKEN}@github.com/${slug}.git"
               shown="$slug"
               ;;
             *)
-              # Not GitHub. This constellation is migrating off it on purpose, so the
-              # action does not insist: push through the configured remote and let the
-              # environment supply credentials. The token input is still the switch
-              # that says push at all — here it is consent, not a credential.
+              # Not GitHub. This constellation is migrating off it on purpose, so the action does not insist.
               target=origin
               shown="$origin_url"
               ;;

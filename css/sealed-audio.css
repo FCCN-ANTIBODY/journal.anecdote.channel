@@ -1,6 +1,4 @@
-/* Sealed audio exhibits. The timeline is the argument: the whole recording is drawn to
-   scale, and the stretches with no key are drawn as absence rather than omitted. A reader
-   should be able to see how much was withheld without being told. */
+/* Sealed audio exhibits. The timeline is the argument. */
 
 .sealed-audio { margin: 1.5em 0; }
 
@@ -20,8 +18,7 @@
 /* Disclosed. Solid, because these bytes are here and checkable. */
 .sealed-audio-seg.lit { background: var(--ink, #2c2a26); }
 
-/* Sealed. Hatched rather than blank: nothing was cut, and something is known to be there —
-   its hash is published and its duration is counted. Absence with a receipt. */
+/* Sealed. Hatched rather than blank: nothing was cut, and something is known to be there. */
 .sealed-audio-seg.dark {
   background-color: transparent;
   background-image: repeating-linear-gradient(
@@ -35,8 +32,7 @@
 .sealed-audio-seg.lit + .sealed-audio-seg.dark,
 .sealed-audio-seg.dark + .sealed-audio-seg.lit { border-left: 1px solid var(--bg, #fbf9f4); }
 
-/* Where the playhead is, over the WHOLE recording — sealed stretches included, so the
-   proportion stays honest while playback skips them. */
+/* Where the playhead is, over the WHOLE recording. */
 .sealed-audio-timeline::after {
   content: "";
   position: absolute;

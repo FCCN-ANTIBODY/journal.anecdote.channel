@@ -1,10 +1,4 @@
 // A journal's text in its own data pile: the grid, the mirror, and the three verbs end to end.
-//
-// The pure half (bin/pile-core.mjs) runs anywhere. The loop runs bin/pile-graduate, pile-publish and
-// pile-splash against REAL data-pile (drop-pack seals, feed-open verifies and opens), real age and real
-// ssh-keygen, on a two-piece journal made here. data-pile is found at $PILE_ENGINE, else a sibling checkout
-// ../data-pile; without it the loop is reported as not run, never as passed.
-// Run: node test/pile.test.mjs
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, readdirSync, rmSync, copyFileSync } from "node:fs";
 import { tmpdir } from "node:os";

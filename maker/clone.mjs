@@ -1,22 +1,11 @@
-// clone.mjs — the journal's repository, taken onto this device once, and carried off it as a git bundle.
-//
-// Taking it is git-enough's Castle without the network protocol: the site's build packed the repository's
-// history next to sources.json (bin/maker-sources.mjs), so the device reads one same-origin file, resolves its
-// deltas, checks every object id, and holds the journal's whole lineage from then on. Nothing is ever pulled
-// into it again: the device is the journal's origin, and it needs no account and no token.
-//
-// Carrying it off is a git bundle: the commits made here, as one file any git can fetch from
-// (`git fetch writer.bundle main`). The bundle names the commit the device started from as its prerequisite,
-// so it carries only what is new: the receiving repository already holds the rest, including the binary
-// files the clone left out.
+// the journal's repository, taken onto this device once, and carried off it as a git bundle.
 import { readPack } from "./vendor/git-enough/unpack.mjs";
 import { packObjects } from "./vendor/git-enough/pack.mjs";
 import { parseCommit, parseTree } from "./vendor/git-enough/read.mjs";
 
 const enc = new TextEncoder();
 
-// Fetch the pack at `url`, import it into `repo`, and point `ref` at `head`. Every object is verified by
-// readPack (its id is recomputed from its bytes), and `head` must be among them.
+// Fetch the pack at `url`, import it into `repo`, and point `ref` at `head`.
 export async function cloneInto(repo, url, head, { ref = "refs/heads/main" } = {}) {
   const res = await fetch(url, { cache: "no-cache" });
   if (!res.ok) throw new Error(`the site has no clone of this journal (${res.status})`);
@@ -29,8 +18,7 @@ export async function cloneInto(repo, url, head, { ref = "refs/heads/main" } = {
   return objects.size;
 }
 
-// Every object id reachable from `commit`'s tree, present on this device or not (a binary the clone left out
-// is still named by its tree).
+// Every object id reachable from `commit`'s tree, present on this device…
 function treeIds(objects, treeOid, into) {
   if (into.has(treeOid)) return into;
   into.add(treeOid);
@@ -43,8 +31,7 @@ function treeIds(objects, treeOid, into) {
   return into;
 }
 
-// The commits from `head` back to (not including) `base`, newest first. Stops at a commit this device does
-// not hold. Follows first parents: the device only ever makes a straight line on top of its clone.
+// The commits from `head` back to (not including) `base`, newest first.
 export function commitsSince(objects, head, base) {
   const out = [];
   for (let oid = head; oid && oid !== base; ) {

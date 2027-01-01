@@ -12,8 +12,7 @@ function flushPara() {
   if (!cur) return;
   const text = buf.join('\n');
   const commits = [];
-  // Split by commits: we emitted headers as \0-separated fields before each patch
-  // Scan lines; when we hit a 3-field header line, start a new commit.
+  // Split by commits: we emitted headers as \0-separated fields before each patch Scan lines.
   const lines = text.split('\n');
   let c = null;
   for (let i=0;i<lines.length;i++) {

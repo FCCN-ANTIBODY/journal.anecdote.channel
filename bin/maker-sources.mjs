@@ -1,25 +1,5 @@
 #!/usr/bin/env node
 // Write the site's journals as the maker's starting point: _site/maker/sources.json, plus one pack per journal.
-//
-//   node <engine>/bin/maker-sources.mjs [--site DIR] [--out FILE]      (bin/build.sh runs it after Jekyll)
-//
-// For every author mounted under the journal dir (`journal:` in _config.yml, default journal/):
-//
-//   { journal, site: repo, layer: { path: text }, journals: [{ name, path, repo, branch, prefix, head, pack?, files?, gitlinks }] }
-//
-// `layer` is the site's own pages, includes and data as committed (its root page, its journal index, its
-// _includes/contact/…): what the site's Jekyll builds besides the engine and the journals, so the maker's
-// preview is the whole site and not only the journal. It leaves out what `exclude:` leaves out, the journal
-// dir (each journal is carried on its own), submodules, dotted paths and _config.yml (site.json carries the
-// config, already rendered).
-//
-// A mount that is a submodule is its own repository, and the maker CLONES it: `pack` names a packfile next to
-// sources.json holding the repository's whole history (every commit and tree, and every text blob), so the
-// writer's device holds the journal's own lineage and becomes its origin from then on. Binary blobs (exhibits,
-// audio) are left out; their tree entries stay, so a commit made on the device keeps them, and the preview
-// takes them from the live site. A plain directory is part of the site's repository, which is not cloned:
-// `files` carries its text instead, and the device starts it as a fresh root commit.
-// Everything here is already public in those repositories; this only puts it on the site's own origin.
 import { readFileSync, readdirSync, statSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -52,7 +32,6 @@ function walk(root, prefix, into) {
 }
 
 // The journal's history as one packfile: every object reachable from HEAD except binary and oversized blobs.
-// Real git writes it (deltified against objects in the same pack only, so it is never thin).
 function packOf(dir, file) {
   const list = git(dir, "rev-list", "--objects", "HEAD");
   if (!list) return null;

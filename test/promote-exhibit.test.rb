@@ -1,6 +1,5 @@
 #!/usr/bin/env ruby
 # Pure-Ruby test for the promote-exhibit tool (no Jekyll, no gems).
-# Run: ruby test/promote-exhibit.test.rb  ->  "ALL TESTS PASSED" / rc 0
 load File.expand_path("../bin/promote-exhibit", __dir__)
 require_relative "../_plugins/anecdote"
 require "json"

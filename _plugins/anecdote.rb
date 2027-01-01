@@ -1,19 +1,4 @@
-# Provides {% anecdote <path.json> %} — renders an anecdote/v1 envelope (or an
-# anecdote.exhibit/v1 wrapper around one) that has been promoted into a piece's
-# exhibits/ folder. The path is resolved relative to the current page's source
-# directory, exactly like {% raw_include %}.
-#
-# The renderer is publish-side: it shows only what the exhibit chooses to
-# divulge, across three disclosure states —
-#   * sealed   — proof of possession only; contents undisclosed
-#   * partial  — some parts/refs revealed, others still receipts
-#   * revealed — text plus every attachment materialised
-#
-# Image attachments are shown from a same-origin file (the durable copy sitting
-# in exhibits/), never a data: URI: the site CSP is `img-src 'self'`, and a
-# pinned local file is the whole point of an exhibit. A ref that carries only a
-# hash + source (no materialised file) renders as a receipt — enough to prove
-# and locate, nothing disclosed.
+# Provides {% anecdote <path.json> %} — renders an anecdote/v1 envelope.
 
 require "json"
 require "cgi"
@@ -56,10 +41,7 @@ module AnecdoteExhibit
 
   # ---- folder index (bibliography) ----------------------------------------
 
-  # Render every exhibit JSON in `dir` (an absolute fs path) as one section —
-  # a piece's bibliography, newest capture first — so exhibits need not be
-  # hand-linked one filename at a time. `location` is the URL base the renderer
-  # prepends to a materialised ref's file (default ./exhibits).
+  # Render every exhibit JSON in `dir` (an absolute fs path) as one section.
   def render_index(dir, location: "./exhibits", heading: "Exhibits")
     return "" unless File.directory?(dir)
     entries = Dir.glob(File.join(dir, "*.json")).filter_map do |path|
@@ -102,7 +84,6 @@ module AnecdoteExhibit
     return "sealed"   if !text_shown && refs_shown.empty?
     all = (texts.empty? || text_shown) && (refs.empty? || refs_shown.size == refs.size)
     # A recording with some chunks still sealed is PARTIAL however complete the rest is.
-    # Reporting it as "revealed" would be the exhibit overstating its own disclosure.
     return "partial" if refs.any? { |r| media_ref?(r) && MediaMap.state(r) == "partial" }
     all ? "revealed" : "partial"
   end
@@ -113,8 +94,7 @@ module AnecdoteExhibit
     !ref["bytes"].to_s.empty? && textual?(ref["mediaType"])
   end
 
-  # A ref carrying a media.map/v1 is a SEALED RECORDING: its bytes live in a data-pile as
-  # per-chunk blocks, and this exhibit discloses some, all, or none of them.
+  # A ref carrying a media.map/v1 is a SEALED RECORDING.
   def media_ref?(ref)
     ref.is_a?(Hash) && ref["media"].is_a?(Hash) && ref["media"]["schema"].to_s.start_with?("media.map/")
   end
@@ -164,11 +144,7 @@ module AnecdoteExhibit
     %(<p class="anecdote-ref receipt">#{receipt_line(ref, held: true)}</p>)
   end
 
-  # A sealed recording renders as an INERT MOUNT: the map and the disclosed set as data,
-  # and no player logic here. The browser module (js/sealed-audio.js) fetches chunks, checks
-  # each against its published hash, decrypts the ones it holds keys for, and paints the rest
-  # of the timeline dark. Keeping this side inert is deliberate — the offline origin has no
-  # Ruby, so whatever emits this markup is replaceable, and the player is not.
+  # A sealed recording renders as an INERT MOUNT: the map and the disclosed set as data, and no player logic here.
   def media_part(ref, location)
     map   = ref["media"]
     state = MediaMap.state(ref)
@@ -176,8 +152,7 @@ module AnecdoteExhibit
     loc   = (ref["location"].to_s.empty? ? location : ref["location"].to_s).sub(%r{/\z}, "")
     dur   = MediaMap.hhmmss(map["duration"])
 
-    # The attestation, stated the same way whether or not anything is playable: this is how
-    # much recording exists, and this is how much of it you are being given.
+    # The attestation, stated the same way whether or not anything is playable.
     if state == "sealed"
       shown = %(<span class="held">held — #{n} chunk(s), #{h dur}, none disclosed</span>)
     else
@@ -188,9 +163,7 @@ module AnecdoteExhibit
         %(<span class="disclosed">#{h played} of #{h dur} disclosed — #{got} of #{n} chunk(s)</span>)
     end
 
-    # Where the sealed bytes live. The pile is a static origin — ciphertext, a signed
-    # manifest, and a disclosure bundle of revealed keys — so every one of these is a plain
-    # cacheable GET and none of them is computed per reader.
+    # Where the sealed bytes live. The pile is a static origin.
     pile = hashish(ref["pile"])
     %(<figure class="anecdote-ref sealed-audio" data-disclosure="#{h state}">) +
       %(\n      <div class="sealed-audio-mount") +
@@ -210,10 +183,7 @@ module AnecdoteExhibit
       %(\n    </figure>)
   end
 
-  # The map the PAGE needs is the timeline, not the cutting record. The player addresses bytes by
-  # seq off the signed manifest, so a chunk's original filename and size are dead weight inlined
-  # into every reader's HTML — 42% of the block on a ten-minute recording, and it scales with
-  # duration. The full map stays with the pile, where it is the account of what was cut.
+  # The map the PAGE needs is the timeline, not the cutting record.
   def timeline(map)
     m = hashish(map)
     m.merge("chunks" => MediaMap.chunks(m).map { |c| c.slice("index", "start", "duration") })
@@ -351,7 +321,6 @@ if defined?(Liquid)
   Liquid::Template.register_tag("anecdote", AnecdoteTag)
 
   # {% exhibits %} — render the whole exhibits/ folder as one bibliography.
-  # {% exhibits some/dir %} points at a different page-relative folder.
   class ExhibitsTag < Liquid::Tag
     def initialize(tag_name, markup, tokens)
       super

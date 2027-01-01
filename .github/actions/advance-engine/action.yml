@@ -20,9 +20,7 @@ runs:
   steps:
     - name: Build against latest journal
       id: build
-      # The workspace mounts this engine at .journal-engine. A `uses:` path cannot
-      # carry an expression, so the mount is a literal here; the matching `engine`
-      # input is passed through so the build action's own hardcoded refs resolve.
+      # The workspace mounts this engine at .journal-engine.
       uses: ./.journal-engine/.github/actions/build
       with:
         try_latest: true
@@ -41,10 +39,7 @@ runs:
         git diff --quiet .journal-engine || {
           git add .journal-engine
           git commit -m "ci: roll journal forward to ${{ steps.build.outputs.build_sha }} [skip ci]"
-          # Race-safe push: a workspace updater may advance the journal/atlas/tell
-          # pins in parallel jobs that all push to main. Each job stages only its
-          # own submodule path, so a concurrent advance is always a conflict-free
-          # rebase. Retry the push on rejection.
+          # Race-safe push: a workspace updater may advance the journal/atlas/tell pins in parallel jobs that all…
           pushed=
           for attempt in 1 2 3 4 5; do
             if git push origin main; then pushed=1; break; fi

@@ -1,26 +1,5 @@
 #!/usr/bin/env bash
 # Render the DATA-FILLED Journal widget fragment from a civic node's own identity.
-#
-# Counterpart to widget/public.html — which is the baked BASELINE (a static shell with
-# a DORMANT postMessage API and NO data, refreshed only by bumping this submodule's
-# pin). This build is meant to run from the WORKSPACE root, where a civic node carries
-# its identity as files, and emit the SAME anecdote-widget fragment — same classes,
-# same `anecdote:widget:` postMessage contract, so a host can't tell which build it
-# received — but populated with THIS node's own FIRST-PARTY journal locator.
-#
-#   bin/widget --url ORIGIN [--mount journal] \
-#              [--out -|PATH] [--updated YYYY-MM-DD]
-#
-# The QR is a FIRST-PARTY DIRECT locator — no hub, no geo-fill. Contrast tell/bin/widget,
-# which bakes a STATELESS hub locator: a tell is cross-jurisdictional, so its QR hands a
-# geo-less stem to a shared hub that fills the scanner's state and redirects. A journal is
-# the opposite posture: this node's OWN public record, self-hosted on its OWN domain under
-# the `journal` mount (CONSTITUTION/AGENTS: "first-party claims beat hearsay"). So the QR
-# points straight at
-#       <origin>/<mount>/
-# the node's own site — no indirection, resolves the same everywhere. qrencode bakes the QR
-# as inline SVG (no runtime JS, no external request); absent qrencode the fragment degrades
-# to a plain text link so a node build never breaks on a missing tool.
 set -euo pipefail
 
 url=""; mount="journal"; out="-"; updated=""
@@ -38,13 +17,10 @@ done
   exit 1
 }
 
-# The origin must be an http(s) URL — it is baked into an href and encoded into a QR, so
-# constrain it to a scheme we can serve and a single token (no spaces/quotes that could
-# break out of the attribute).
+# The origin must be an http(s) URL.
 printf '%s' "$url" | grep -Eq '^https?://[^[:space:]"<>]+$' \
   || { echo "bin/widget: --url must be an http(s) URL (got: $url)" >&2; exit 1; }
-# The mount becomes a URL path segment; keep it a plain slug so it can only ever form a
-# path piece, never inject extra path/query (mirrors tell/bin/widget's label guard).
+# The mount becomes a URL path segment.
 printf '%s' "$mount" | grep -Eq '^[A-Za-z0-9]([A-Za-z0-9_-]*[A-Za-z0-9])?$' \
   || { echo "bin/widget: --mount must be a path slug [A-Za-z0-9_-] (got: $mount)" >&2; exit 1; }
 
@@ -56,8 +32,7 @@ host="${origin#*://}"                 # scheme-less, for the data-node stamp + c
 node="${host%/}/${mount}/"
 locator_attr="${locator//&/&amp;}"    # &-escape for an HTML attribute
 
-# Bake the QR as inline SVG: drop the XML prolog, the generator comment, and the fixed
-# cm sizing (the panel sizes it via CSS). Degrade to a text link without qrencode.
+# Bake the QR as inline SVG: drop the XML prolog, the generator comment, and the fixed cm sizing.
 qr_block() {
   if command -v qrencode >/dev/null 2>&1; then
     printf '<figure class="anecdote-widget__qr" role="img" aria-label="QR code linking to this node'"'"'s Journal">\n'

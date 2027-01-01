@@ -1,10 +1,4 @@
-// app.mjs — the maker: pieces, the writing surface, save-as-commit, the staged preview, history, and the
-// origin this device has become.
-//
-// It starts from the site itself, once: sources.json (written by bin/maker-sources.mjs when the site was built)
-// says which journals the site mounts and where each one's clone is; site.json is the site's own settings.
-// After that the journal's repository lives in this browser and nothing is pulled into it again. There is no
-// account and no token anywhere in the maker. Nothing about a particular site is written in this file.
+// the maker: pieces, the writing surface, save-as-commit, the staged preview, history, and the origin this device…
 import { openStore } from "./store.mjs";
 import { createEditor } from "./editor.mjs";
 import { split, join, read, setKey, formValues, FIELDS, starter, slugOf } from "./frontmatter.mjs";
@@ -36,8 +30,7 @@ if (siteConfig.face) $("face").href = siteConfig.face;
 const store = await openStore("journal");
 const repo = store.repo;
 let settings = (await store.meta.get("settings")) || null;
-// The site's own pages, includes and data, so the preview is the whole site. Kept from the clone, and
-// refreshed from the site whenever it answers: it is the site's layer, not the writer's.
+// The site's own pages, includes and data, so the preview is the whole site.
 let siteLayer = (await store.meta.get("layer")) || {};
 getJSON("./sources.json").then((src) => { if (src && src.layer) { siteLayer = src.layer; store.meta.set("layer", siteLayer); } });
 let committed = new Map(), gitlinks = [], working = new Map();
@@ -186,8 +179,7 @@ function ident() {
   const tz = (o >= 0 ? "+" : "-") + String(Math.floor(Math.abs(o) / 60)).padStart(2, "0") + String(Math.abs(o) % 60).padStart(2, "0");
   return { name: settings.author, email: "", epoch: t, tz };   // git-enough's ident; no address is ever invented
 }
-// A commit is the previous tree with the writer's changes laid over it. Entries the maker does not edit
-// (binaries the clone left out, ejected pieces' gitlinks, file modes) pass through untouched.
+// A commit is the previous tree with the writer's changes laid over it.
 async function commit(message) {
   const parentOid = repo.resolveHead();
   const entries = new Map();
@@ -269,8 +261,7 @@ function authorOf(files) {
   return mostCommon(Object.entries(files).filter(([p]) => /\/index\.md$/.test(p)).map(([, v]) => read(split(v).yaml).author).filter((a) => typeof a === "string"));
 }
 async function begin(s) { settings = s; await store.meta.set("settings", s); $("journal-name").textContent = s.title; }
-// The one time anything comes in. A journal with its own repository is CLONED, its whole history; a journal
-// kept inside the site's repository starts here as a fresh root commit of its text.
+// The one time anything comes in.
 async function take(j, onStep = () => {}, layer = {}) {
   siteLayer = layer; await store.meta.set("layer", layer);
   if (j.pack) {
@@ -288,10 +279,7 @@ async function take(j, onStep = () => {}, layer = {}) {
   await store.meta.set("origin", { cloned: null, from: j.repo, at: Date.now() });
   return oid;
 }
-// The other door: a journal of the writer's own, started here from nothing. Its repository is a journal's own
-// (pieces at its root, mounted at journal/<folder> for the preview), with a README and the author's sitemap, the
-// shape a cite- repository has. It has no remote and no canonical name: the writer gives it one, if ever, when
-// they carry it somewhere others can clone it.
+// The other door: a journal of the writer's own, started here from nothing.
 function ownFiles(name, author) {
   return new Map([
     ["README.md", `# ${name}\n\nA journal kept by ${author}. One folder per piece, \`index.md\` inside it, plain markdown:\nreadable here, on a phone, with no build and no site.\n`],
@@ -354,7 +342,6 @@ async function startList() {
 }
 
 // ---- the origin: what this device holds, and a bundle to carry it off ----------------------------------
-// Ask the browser to keep this site's storage through pressure: the journal's only copy may be here.
 async function persist() { try { return navigator.storage && navigator.storage.persist ? await navigator.storage.persist() : false; } catch { return false; } }
 async function listKeep() {
   const origin = (await store.meta.get("origin")) || {};

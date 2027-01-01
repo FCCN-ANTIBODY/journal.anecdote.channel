@@ -1,12 +1,5 @@
 #!/usr/bin/env bash
 # Refresh maker/vendor/ from the constellation's own modules, and maker/engine.json from this engine.
-#
-#   bin/maker-vendor <jekyll-enough checkout> <anecdote.channel checkout>
-#
-# The maker runs in a phone's browser from the site's own origin, so the modules it composes have to be
-# served from that origin too. They are copied here, never edited here (change the source repository and
-# re-run this), and maker/vendor/PINS says exactly which commit each copy came from. These are the
-# constellation's own -enough modules, not third-party vendors.
 set -euo pipefail
 eng="$(cd "$(dirname "$0")/.." && pwd)"
 je="${1:?jekyll-enough checkout}"; apex="${2:?anecdote.channel checkout}"

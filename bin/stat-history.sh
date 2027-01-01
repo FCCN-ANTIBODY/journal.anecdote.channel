@@ -1,6 +1,5 @@
 #!/usr/bin/env sh
 # NOTICE: Vibe code: make a json structure about the full file history.
-# This data supports making multiple activity ranges visible to the built site.
 
 set -eu
 

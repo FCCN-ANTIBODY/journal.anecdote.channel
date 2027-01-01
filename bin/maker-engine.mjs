@@ -1,12 +1,5 @@
 #!/usr/bin/env node
-// Write maker/engine.json: this engine's templates and assets as text, laid out the way bin/sync.sh lays them
-// into a site root, so the maker can build a journal in the browser with the same layouts the site builds with.
-// A site's own partials (_includes/contact/, _includes/constitution/) are the site's and are not in it.
-//
-//   node bin/maker-engine.mjs                write maker/engine.json
-//   node bin/maker-engine.mjs --out FILE     write it elsewhere (bin/build.sh writes _site/maker/engine.json,
-//                                            so a site's maker always matches the engine it was built with)
-//   node bin/maker-engine.mjs --check        exit 1 if the committed copy is stale (test/maker.test.mjs runs this)
+// Write maker/engine.json: this engine's templates and assets as text, laid out the way bin/sync.sh lays them…
 import { readFileSync, readdirSync, statSync, writeFileSync, existsSync, realpathSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";

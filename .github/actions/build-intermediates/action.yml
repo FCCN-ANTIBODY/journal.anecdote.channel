@@ -72,9 +72,7 @@ runs:
   using: composite
   steps:
     - name: Build intermediates
-      # The pin a piece is cited at is read from the TREE, so the submodules themselves do
-      # not need to be fetched for this step to be correct — and deliberately are not, since
-      # nothing here should have a contributor's prose within reach.
+      # The pin a piece is cited at is read from the TREE.
       run: |
         args=""
         [ -n "${{ inputs.issues }}" ]  && args="$args --issues ${{ inputs.issues }}"
@@ -87,11 +85,6 @@ runs:
     - name: Write back
       id: write
       # The glove: an engine action writes into whoever is wearing it, never into the engine.
-      # That write is to this repository alone, so the job's own GITHUB_TOKEN is enough and no
-      # cross-repository credential is involved.
-      #
-      # `[skip ci]` is not decoration. Without it this commit triggers the push event that ran
-      # this workflow, which rebuilds and commits again, forever.
       run: |
         if [ "${{ inputs.commit }}" != "true" ]; then
           echo "changed=false" >> "$GITHUB_OUTPUT"

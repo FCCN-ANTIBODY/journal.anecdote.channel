@@ -1,8 +1,4 @@
-// declaration.mjs: read a journal's journal.yml well enough for a launch ring (docs/ring.md).
-//
-// Not a YAML parser. journal.yml is written by the engine in a known, flat shape: top-level `key: value` lines and
-// one level of indented keys under `face:`. Values are JSON-quoted strings or bare words. Anything else is ignored,
-// so a site that shadows the file with richer YAML still yields the keys a ring needs.
+// read a journal's journal.yml well enough for a launch ring (docs/ring.md).
 export function readDeclaration(text) {
   const out = {}; let section = null;
   for (const line of String(text || "").split("\n")) {

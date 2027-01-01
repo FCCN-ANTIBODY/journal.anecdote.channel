@@ -1,8 +1,5 @@
 #!/usr/bin/env ruby
-# Pure-Ruby test for media-chunk (no Jekyll, no gems). The planner half needs nothing at
-# all; the ffmpeg half is SKIPPED, stated, where ffmpeg is absent — the constellation's
-# usual degradation, so this suite is useful on a box that cannot cut audio.
-# Run: ruby test/media-chunk.test.rb  ->  "ALL TESTS PASSED" / rc 0
+# Pure-Ruby test for media-chunk (no Jekyll, no gems).
 load File.expand_path("../bin/media-chunk", __dir__)
 require "json"
 require "tmpdir"
@@ -37,8 +34,7 @@ ok("totals the duration")          { map["duration"] == 13.25 }
 ok("carries the init segment")     { map["init"]["file"] == "init.mp4" }
 ok("carries the source identity")  { map["source"]["sha256"] == "sha256:ab" }
 ok("does no I/O")                  { !Dir.exist?("a.m4s") }
-# The map travels with the exhibit. It must not assert losslessness nobody checked: an
-# unverified cut is publishable, but only if it says so.
+# The map travels with the exhibit.
 ok("does not claim losslessness by default") { map["chunking"]["lossless"] == "unverified" }
 ok("records a verified cut as verified") do
   MediaChunk.plan(segments: SEGS, init: INIT, source: SRC, lossless: true)["chunking"]["lossless"] == true
@@ -56,8 +52,7 @@ ok("a range spanning a boundary")  { MediaChunk.covering(map, 4.5, 5.5) == [0, 1
 ok("a quote starting mid-chunk takes that chunk whole") { MediaChunk.covering(map, 5.1, 9.9) == [1] }
 ok("the whole recording")          { MediaChunk.covering(map, 0, 13.25) == [0, 1, 2] }
 ok("past the end selects nothing") { MediaChunk.covering(map, 99, 100).empty? }
-# Half-open: a range ending exactly on a boundary must not drag in the next chunk, or every
-# quote would silently disclose one chunk more than it asked for.
+# Half-open: a range ending exactly on a boundary must not drag in the next chunk, or every quote would silently…
 ok("a boundary-exact range does not over-disclose") { MediaChunk.covering(map, 0.0, 5.0) == [0] }
 
 if MediaChunk.which("ffmpeg") && MediaChunk.which("ffprobe")
@@ -74,8 +69,7 @@ if MediaChunk.which("ffmpeg") && MediaChunk.which("ffprobe")
       ok("every chunk file exists")       { segs.all? { |s| File.file?(File.join(out, s["file"])) } }
       ok("durations come from the playlist") { segs.all? { |s| s["duration"].to_f > 0 } }
 
-      # The load-bearing claim: re-containering is lossless. If this ever fails, an excerpt
-      # is an edit and the whole exhibit premise is void — so it is asserted, not assumed.
+      # The load-bearing claim: re-containering is lossless.
       want = MediaChunk.packet_md5(src)
       got  = MediaChunk.packet_md5(File.join(out, "index.m3u8"), ["-allowed_extensions", "ALL"])
       ok("reassembled chunks are byte-identical to the source") { !want.nil? && want == got }

@@ -1,20 +1,9 @@
 # frozen_string_literal: true
-#
-# The media.map/v1 vocabulary — shared by bin/media-chunk (which writes maps) and
-# _plugins/anecdote.rb (which renders exhibits that carry them). One home, because a
-# disagreement between the writer and the renderer about which chunks a quote covers is
-# a disclosure bug, not a display bug.
-#
-# The range spec ("0,30-36,41") is deliberately the SAME shape data-pile speaks in
-# dp_ranges / dp_expand_seqs, so a disclosed set can be carried from the exhibit to
-# `bin/prove --seqs` and back without translation. Keep the three in agreement by hand;
-# test/media-map.test.rb pins the round-trip.
+# The media.map/v1 vocabulary — shared by bin/media-chunk (which writes maps) and _plugins/anecdote.rb.
 module MediaMap
   module_function
 
   # "0,30-36,41" -> [0,30,31,32,33,34,35,36,41]. Ascending, de-duplicated.
-  # Refuses malformed input rather than returning a guess: a disclosure spec is the one
-  # place a typo must not quietly reveal (or withhold) the wrong chunk.
   def expand(spec)
     return [] if spec.nil?
     return spec.map { |x| Integer(x) }.uniq.sort if spec.is_a?(Array)
@@ -50,9 +39,7 @@ module MediaMap
     out.join(",")
   end
 
-  # Which chunk indexes overlap [from, to). HALF-OPEN on purpose: a quote ending exactly
-  # on a boundary must not drag in the next chunk, or every quote would silently disclose
-  # one chunk more than it asked for.
+  # Which chunk indexes overlap [from, to).
   def covering(map, from, to)
     chunks(map).select { |c| c["start"] < to && (c["start"] + c["duration"]) > from }
                .map { |c| c["index"] }
@@ -67,8 +54,7 @@ module MediaMap
     chunks(map).size
   end
 
-  # What a reader is being given, as a fraction of what exists. The denominator is the
-  # attestation: a sealed exhibit still says how much recording it is standing behind.
+  # What a reader is being given, as a fraction of what exists.
   def disclosed_indexes(ref)
     expand(ref.is_a?(Hash) ? ref["disclosed"] : nil)
   rescue ArgumentError

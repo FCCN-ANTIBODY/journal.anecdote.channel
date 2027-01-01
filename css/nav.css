@@ -29,8 +29,7 @@ h2, article h3, article h4 {
   width: 50%;
   padding: 0;
   margin: 0 auto;
-  /* margin-left: 0%;
-  margin-right: 0%; */
+  /* An earlier set of margins. */
   z-index: 5;
   height: 40px;
   line-height: 20px;

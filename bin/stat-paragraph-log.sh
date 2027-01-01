@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# NOTICE: Vibe code: streams git logs on a range of lines that markdown uses as
-# one paragraph.
+# NOTICE: Vibe code: streams git logs on a range of lines that markdown uses as one paragraph.
 
 set -euo pipefail
 BIN="$(cd "$(dirname "$0")" && pwd)"

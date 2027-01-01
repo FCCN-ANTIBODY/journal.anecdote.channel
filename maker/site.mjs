@@ -1,12 +1,4 @@
-// site.mjs — build a commit into a site and stage it as this origin's own pages.
-//
-// The writer's repository is a journal's own: pieces at its root. The Journal engine is MOUNTED around it
-// at build time, the way a node mounts .journal-engine and the journal at journal/<name>/, with the site's
-// own settings (site.json, rendered by the site's Jekyll) layered over the engine's. Nothing of the engine is
-// ever committed into the writer's history.
-//
-// Staging writes every built file into one Cache Storage bucket. The service worker (/maker-sw.js) answers
-// the maker's preview frame from it, and only that frame: the live site stays the live site.
+// build a commit into a site and stage it as this origin's own pages.
 import { buildSite } from "./vendor/jekyll-enough/build.mjs";
 import { parse as parseYaml } from "./vendor/jekyll-enough/yaml.mjs";
 import { render as renderLiquid } from "./vendor/jekyll-enough/liquid.mjs";
@@ -32,8 +24,7 @@ export const filters = {
   prepend: (s, p) => String(p ?? "") + String(s ?? ""),
 };
 
-// kramdown's typographer and jekyll-link-attributes, as a pass after the markdown plug, so the preview
-// reads like the live journal. Only text outside tags is touched.
+// kramdown's typographer and jekyll-link-attributes, as a pass after the markdown plug.
 function typeset(html) {
   return html.split(/(<[^>]+>)/).map((part) => {
     if (part.startsWith("<")) return /^<a\s[^>]*href="(https?:)?\/\//.test(part) && !/\brel=/.test(part) ? part.replace(/^<a\s/, '<a rel="external nofollow noopener" target="_blank" ') : part;
@@ -53,10 +44,7 @@ export function filesOf(repo, commit) {
   return { files, gitlinks };
 }
 
-// Build the whole site for `files` (path -> bytes|string, relative to the journal's repository), the way the
-// site's own build lays it out: the site's layer (its own pages, includes and data, from sources.json), then
-// this engine's files over it (bin/sync.sh copies them in last), then the journal at its mount.
-// Returns { site, gaps, ms }.
+// Build the whole site for `files`.
 const globRe = (g) => new RegExp("^" + String(g).replace(/\/$/, "").replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".") + "(/|$)");
 export async function build(files, { mount = "journal/writer", siteConfig = {}, layer = {} } = {}) {
   const eng = await loadEngine();

@@ -1,26 +1,5 @@
 #!/usr/bin/env node
-// bin/pile-graduate.mjs — seal a journal's text into its own data pile. The Graduate verb.
-//
-//   node bin/pile-graduate.mjs --site DIR --keyring FILE (--sign KEY | --unsigned)
-//        [--text DIR] [--pile-root DIR] [--identity FILE] [--pile-engine DIR] [--piece NAME]...
-//
-//   --site       the journal: pile.yml and keys/ (pile.age.pub, drop.signers) at its root
-//   --text       where the TRUE text is read, <Piece>/index.md (default: --site). Once a piece withholds
-//                anything, the site's index.md is the published mirror; the true text is the writer's.
-//   --pile-root  where sources live (default: --site, the folded layout; for one branch per source, a
-//                directory of worktrees named like the sources)
-//   --keyring    the writer's device state: padded-chunk digest -> { hash, k, size }, per source. Never
-//                committed. With --identity a lost keyring is rebuilt from the pile itself.
-//   --sign       ssh private key; drop-pack signs each head with it under namespace data-pile-drop
-//   --identity   age identity; records each new block's key, rebuilds the keyring, feeds pile-publish
-//
-// For each piece: cut the body on the grid (pile-core.mjs), and hand data-pile ONLY the chunks no block holds
-// yet: `drop-pack --name-by-hash --pad 32` seals each under its own key, names it by its own hash, chains it
-// and re-signs the head. Unchanged chunks keep their block, their hash and their key. Then, if the ordered
-// list of blocks differs from the last revision, write revisions/NNNN.json. Run it twice on the same text and
-// nothing changes. It never touches the site's index.md, core.json or pile.yml: that is pile-publish.
-//
-// No cryptography here. Sealing is data-pile's job.
+// seal a journal's text into its own data pile. The Graduate verb.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -41,8 +20,7 @@ const recipient = readFileSync(join(site, "keys/pile.age.pub"), "utf8").trim();
 if (yml.age_recipient && yml.age_recipient !== recipient) die(`pile.yml names ${yml.age_recipient} but keys/pile.age.pub is ${recipient}`);
 const keyring = existsSync(opt.keyring) ? JSON.parse(readFileSync(opt.keyring, "utf8")) : {};
 
-// Every directory holding an index.md, except dot/underscore dirs, the pile itself, and a hydrated submodule
-// (an ejected piece: its pile lives in its own repository).
+// Every directory holding an index.md, except dot/underscore dirs, the pile itself, and a hydrated submodule.
 const isPiece = (n) => !/^[._]/.test(n) && n !== "pile" && statSync(join(textRoot, n)).isDirectory()
   && existsSync(join(textRoot, n, "index.md")) && !existsSync(join(textRoot, n, ".git"));
 const pieces = opt.piece.length ? opt.piece : readdirSync(textRoot).filter(isPiece).sort();
@@ -50,8 +28,7 @@ const pieces = opt.piece.length ? opt.piece : readdirSync(textRoot).filter(isPie
 const json = (p) => JSON.parse(readFileSync(p, "utf8"));
 const revisionsOf = (dir) => existsSync(join(dir, "revisions")) ? readdirSync(join(dir, "revisions")).filter((f) => /^\d{4}\.json$/.test(f)).sort() : [];
 
-// What the keyring does not know, the pile can tell a writer holding the identity: open each block, pad it
-// again (pad/v1 is minimal, so this is the padded plaintext that was sealed) and name it by its digest.
+// What the keyring does not know, the pile can tell a writer holding the identity: open each block, pad it again.
 async function learn(dir, ring, entries) {
   const known = new Set(Object.values(ring).map((v) => v.hash));
   const missing = entries.filter((e) => !known.has(e.this_hash));

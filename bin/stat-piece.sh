@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # NOTICE: Vibe code: Get the latest commit ref for each paragraph, 1-indexed.
-# These go to $JOURNAL_DATA_ROOT/blame/ (default _data/git/blame/).
 
 set -euo pipefail
 
@@ -12,8 +11,7 @@ MOUNT="${JOURNAL_MOUNT:-journal}"     # on-disk mount dir
 BASE="${JOURNAL_BASE:-journal}"       # URL/_data namespace
 DATA_ROOT="${JOURNAL_DATA_ROOT:-_data/git}"
 
-# The piece's line history lives in whatever repo owns it (the site, or a mounted
-# submodule like cite-autumn-ryan); blame there, with its repo-relative path.
+# The piece's line history lives in whatever repo owns it (the site, or a mounted submodule like cite-autumn-ryan).
 resolve_owner "$PIECE_PATH"
 
 # _data key: drop the on-disk mount prefix, prepend the URL base, comma-encode.

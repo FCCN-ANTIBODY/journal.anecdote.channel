@@ -1,8 +1,4 @@
-// The player is browser code, but its two load-bearing agreements with data-pile are pure and
-// testable here: the block cipher, and the range spec. If either drifts, a reader either cannot
-// open a disclosed chunk or opens the wrong one — so they are checked against REAL openssl
-// output (the same command bin/lib.sh's dp_enc runs), not against a second copy of the theory.
-// Run: node test/sealed-audio-cipher.test.mjs
+// The player is browser code, but its two load-bearing agreements with data-pile are pure and testable here.
 import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, readFileSync, rmSync } from "node:fs";
@@ -43,8 +39,7 @@ for (const size of [1, 15, 16, 17, 4096, 165991]) {
   ok(`round-trips ${size} bytes through real openssl`, Buffer.compare(Buffer.from(got), plain) === 0);
   ciphered++;
 }
-// 165991 is a real chunk size from the Precision Security cut: past one AES block, past the
-// 16-byte counter's first increments, and long enough that a wrong counter length would show.
+// 165991 is a real chunk size from the Precision Security cut.
 ok("covered sizes across the block boundary", ciphered === 6);
 
 console.log("a wrong key does not silently produce plausible bytes");
@@ -56,8 +51,7 @@ console.log("a wrong key does not silently produce plausible bytes");
   writeFileSync(p, plain);
   execFileSync("openssl", ["enc", "-aes-256-ctr", "-K", key, "-iv", iv, "-in", p, "-out", c]);
   const got = await player.decryptChunk(wrong, new Uint8Array(readFileSync(c)));
-  // AES-CTR is unauthenticated: the wrong key yields garbage, NOT an error. This is exactly
-  // why the player checks this_hash before decrypting — the cipher will never object.
+  // AES-CTR is unauthenticated: the wrong key yields garbage, NOT an error.
   ok("wrong key yields garbage rather than an exception", Buffer.compare(Buffer.from(got), plain) !== 0);
 }
 

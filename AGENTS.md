@@ -83,7 +83,7 @@ what it is framing (`posture`, `frame`, `face`, `csp`, `engine_commit`) and `bin
 2. **Open issues are urgent** — a live problem with the current implementation, ahead of the
    deferred backlog. Roadmapping lives in the documents (civic-node `VISION.md`), not in issues.
 3. **The deferred half lives in one place** — civic-node
-   [`OPEN-QUESTIONS.md`](https://github.com/FCCN-ANTIBODY/civic-node/blob/main/OPEN-QUESTIONS.md).
+   [`OPEN-QUESTIONS.md`](https://github.com/DiscoveryWritten/notes/blob/civic-node/civic-node/study/OPEN-QUESTIONS.md).
 4. **The consumer defines correctness.** civic-node's `AGENTS.md` ("engines are hidden; content is
    canonical") is the other half of this file: site-specific assets are *synced in from here* at
    build time — change the engine, never the synced copies downstream.
@@ -162,3 +162,6 @@ Design notes, research, plans and experiments go in `notes/`, not in this repo. 
 you write. `update = none` keeps CI, and anyone who mounts this repo, from trying to fetch it.
 
 A comment or a data file here that names `docs/x.md` means the file of that name in `notes/journal.anecdote.channel/study/`.
+
+Comments in code and config are one line. Anything longer goes in `notes/journal.anecdote.channel/comments/`, one note per source file at
+the same path, which is where the long comments that used to be here went.

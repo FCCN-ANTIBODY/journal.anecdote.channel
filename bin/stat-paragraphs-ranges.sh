@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-# NOTICE: Vibe code: Emit paragraphs. This is built to acknowledge linebreaks
-# (without blanks) and maintain paragraphs for those lines. If you use
-# linebreaks, you increase the resolution of your built-in blame history.
+# NOTICE: Vibe code: Emit paragraphs.
 
 set -euo pipefail
 file="$1"

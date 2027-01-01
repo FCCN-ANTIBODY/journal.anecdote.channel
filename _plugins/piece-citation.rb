@@ -1,6 +1,4 @@
-# Provides {% raw_include <filename> %} for embedding piece citation guest.html
-# verbatim — no Liquid processing, no Jekyll build of the guest's unknown files.
-# Path is resolved relative to the current page's source directory.
+# Provides {% raw_include <filename> %} for embedding piece citation guest.html verbatim.
 class RawIncludeTag < Liquid::Tag
   def initialize(tag_name, markup, tokens)
     super

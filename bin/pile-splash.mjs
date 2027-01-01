@@ -1,25 +1,5 @@
 #!/usr/bin/env node
-// bin/pile-splash.mjs — the builder's side of a journal's pile: from nothing but the journal's address, request
-// every resource, prove it, and write the journal as a tree a build renders. A build-time pre-pass; no plugin.
-//
-//   node bin/pile-splash.mjs --origin <dir:PATH | git:GITDIR | https://raw.githubusercontent.com> --out DIR
-//        [--repo owner/name] [--ref main] [--layout folded|branches] [--signer SHA256:…] [--pile-engine DIR]
-//        [--concurrency 16] [--keep-going]
-//
-// "Nothing prepared" means exactly this: no cache, no bundle, no index, no token. The only entry point is
-// pile.yml on --ref. From there, per piece: <Piece>/index.md and <Piece>/core.json from --ref, then the source's
-// signed manifest, the revision core.json pins, and EVERY block, withheld ones included, so the whole chain
-// verifies (data-pile feed-open verifyFeed; the head signature by ssh-keygen against keys/drop.signers) and each
-// withheld run's published outline is checked against ciphertext that exists. Disclosed blocks are opened with
-// data-pile's openDisclosed, which checks each key against its commitment before decrypting.
-//
-// It writes <out>/tree/<Piece>/index.md = front matter + the body COMPOSED FROM THE PILE (not the site's copy),
-// and <out>/report.json: per piece, who signed it, whether the site's index.md equals what the pile says, and
-// whether the pile has moved on since core.json pinned it; and the whole request trace. It edits nothing. It
-// exits non-zero if any piece fails to prove, unless --keep-going.
-//
-// Where a source's files are is pile.yml's `layout`: folded (directories on --ref) or branches (a ref each).
-// --layout overrides it, for a pile.yml written before it said.
+// the builder's side of a journal's pile.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { compose, splitFront, readPileYml, checkPolicy, address, withPad } from "./pile-core.mjs";

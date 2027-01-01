@@ -1,8 +1,5 @@
 #!/usr/bin/env ruby
 # Sealed media exhibits: a ref carrying a media.map/v1 whose bytes live in a data-pile.
-# Covers the shared range vocabulary (which must agree with data-pile's dp_ranges) and the
-# renderer's three disclosure states. No Jekyll, no gems, no ffmpeg, no browser.
-# Run: ruby test/sealed-audio.test.rb  ->  "ALL TESTS PASSED" / rc 0
 require_relative "../_plugins/media_map"
 require_relative "../_plugins/anecdote"
 require "json"
@@ -56,8 +53,7 @@ ok("nothing disclosed is sealed")        { MediaMap.state(ref(10, "")) == "seale
 ok("some disclosed is partial")          { MediaMap.state(ref(10, "3-5")) == "partial" }
 ok("all disclosed is revealed")          { MediaMap.state(ref(10, "0-9")) == "revealed" }
 ok("a bad spec degrades to sealed, never to disclosed") { MediaMap.state(ref(10, "oops")) == "sealed" }
-# Disclosing indexes past the end must not round up to "revealed" — that would let a typo
-# claim a complete recording had been published when it had not.
+# Disclosing indexes past the end must not round up to "revealed".
 ok("out-of-range indexes do not inflate the state") { MediaMap.state(ref(10, "0-8,99")) == "partial" }
 
 puts "the exhibit's own disclosure pill"
@@ -79,8 +75,7 @@ html = render(ref(10, "3-5"))
 ok("marks the disclosure state")   { html.include?('data-disclosure="partial"') }
 ok("carries the disclosed set")    { html.include?('data-disclosed="3-5"') }
 ok("embeds the map as JSON")       { html.include?("sealed-audio-map") && html.include?('"schema":"media.map/v1"') }
-# The page gets the TIMELINE, not the cutting record: the player reads block names off the signed
-# manifest, so filenames and sizes inlined here are weight every reader pays and nobody spends.
+# The page gets the TIMELINE, not the cutting record.
 ok("inlines the timeline, not the filenames") do
   blob = html[/class="sealed-audio-map">(.*?)<\/script>/m, 1]
   blob.include?('"start"') && blob.include?('"duration"') && !blob.include?('"file":"c0.m4s"')
@@ -91,12 +86,9 @@ ok("points at the pile's static files") do
   html.include?('data-manifest="https://pile.example/inbox/manifest.json"') &&
     html.include?('data-keys="./exhibits/call.keys.json"') && html.include?('data-base-seq="12"')
 end
-# chunk index -> pile block seq is an OFFSET, so a payload keeps its own numbering wherever
-# it lands in a pile and survives the pile being appended to or rotated.
+# chunk index -> pile block seq is an OFFSET.
 ok("carries the base seq offset")  { html.include?('data-base-seq="12"') }
-# The init segment is a BLOCK like any other, not a file shipped in the clear. The player joins
-# the map (timeline) to the manifest (bytes) by seq, so it needs to know where init landed —
-# a payload appended into a busy pile does not start at 0.
+# The init segment is a BLOCK like any other, not a file shipped in the clear.
 ok("names where the init block landed") { html.include?('data-init-seq="11"') }
 ok("degrades without scripting")   { html.include?("<noscript>") }
 ok("contains no player logic")     { !html.include?("<script>") && !html.match?(/on\w+=/) }
@@ -108,11 +100,7 @@ ok("a sealed recording discloses no chunks")       { sealed.include?('data-discl
 full = render(ref(116, "0-115"))
 ok("a complete recording says so") { full.include?("complete") && full.include?('data-disclosure="revealed"') }
 
-# The map is embedded in a <script> block; a chunk filename containing "</script>" (or any
-# "<") must not be able to close it and inject markup.
-# Inject through a field that SURVIVES into the page. The chunk `file` no longer does — the
-# renderer emits the timeline only — so testing there would assert the escaping of something
-# that is never printed, and pass forever without proving anything.
+# The map is embedded in a <script> block; a chunk filename containing "</script>".
 evil = ref(2, "0-1")
 evil["media"]["init"]["file"] = "</script><img src=x onerror=alert(1)>.mp4"
 ok("an embedded map cannot break out of its script block") do
